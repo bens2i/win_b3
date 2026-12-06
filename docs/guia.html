@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia &amp; Metodologia Técnica — Monitor Macro WIN (B3)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-card: #121826;
+      --bg-card-alt: #161e2e;
+      --border: #232d42;
+      --text: #e6edf7;
+      --text-muted: #93a3bc;
+      --pos: #22c55e;
+      --neg: #ef4444;
+      --warn: #f59e0b;
+      --info: #38bdf8;
+      --info-bg: rgba(56, 189, 248, 0.14);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 18px 14px 48px;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 22px;
+      background: linear-gradient(135deg, #121a2b 0%, #0f1624 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    header.topbar h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    header.topbar p {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--info-bg);
+      color: var(--info);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .btn-back:hover {
+      background: rgba(56, 189, 248, 0.24);
+    }
+
+    .toc {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+    }
+
+    .toc h2 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .toc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+      list-style: none;
+    }
+
+    .toc-grid a {
+      color: var(--info);
+      text-decoration: none;
+      font-size: 0.88rem;
+    }
+
+    .toc-grid a:hover { text-decoration: underline; }
+
+    article.topic {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+
+    article.topic h2 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #f8fafc;
+    }
+
+    article.topic h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--info);
+      margin-top: 14px;
+      margin-bottom: 6px;
+    }
+
+    article.topic p {
+      font-size: 0.92rem;
+      color: #d6e0f0;
+      margin-bottom: 8px;
+    }
+
+    article.topic ul {
+      padding-left: 20px;
+      margin: 6px 0 10px;
+      color: #d6e0f0;
+      font-size: 0.9rem;
+    }
+
+    article.topic li { margin-bottom: 5px; }
+
+    .formula {
+      background: var(--bg-card-alt);
+      border-left: 3px solid var(--info);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin: 10px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      color: #e2e8f0;
+      overflow-x: auto;
+    }
+
+    .callout {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-top: 10px;
+      font-size: 0.86rem;
+      color: #fde68a;
+    }
+
+    code {
+      background: var(--bg-card-alt);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.85em;
+    }
+
+    footer {
+      margin-top: 8px;
+      padding: 16px 18px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    footer .legal {
+      color: #cbd5e1;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    @media (max-width: 640px) {
+      .toc-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <h1>Guia Educacional &amp; Metodologia Técnica</h1>
+        <p>Explicação clara para iniciantes com rigor quantitativo sobre cada bloco do Monitor Macro WIN</p>
+      </div>
+      <a class="btn-back" href="index.html">&larr; Voltar ao Painel</a>
+    </header>
+
+    <nav class="toc">
+      <h2>Índice de Tópicos</h2>
+      <ul class="toc-grid">
+        <li><a href="#win-teorico">1. WIN Abertura Teórica &amp; Paridade de ADRs</a></li>
+        <li><a href="#carrego">2. Carrego Real (Basis), Selic e Dias Úteis (DU)</a></li>
+        <li><a href="#regime">3. Regime de Mercado Intraday &amp; Alerta VIX</a></li>
+        <li><a href="#setorial-global">4. Força Setorial &amp; Indicadores Globais</a></li>
+        <li><a href="#liquidez-atr">5. Níveis de Liquidez &amp; ATR (5 e 14 Dias)</a></li>
+        <li><a href="#er5">6. Direcionalidade 5D — Eficiência de Kaufman (ER₅)</a></li>
+        <li><a href="#sequencias-d1">7. Estudo Estatístico Adaptativo de Sequências (D+1)</a></li>
+        <li><a href="#relogio-auditoria">8. Relógio, Atraso Yahoo Finance &amp; Auditoria (Zona 3)</a></li>
+      </ul>
+    </nav>
+
+    <article class="topic" id="win-teorico">
+      <h2>1. WIN Abertura Teórica &amp; Paridade Cambial de ADRs</h2>
+      <h3>Em linguagem simples</h3>
+      <p>
+        Antes de a bolsa brasileira (B3) abrir às 09h00 (futuros) e às 10h00 (ações à vista), as principais empresas brasileiras já estão sendo negociadas em Nova York na forma de <strong>ADRs</strong> (recibos de ações brasileiras negociados em dólar, como Vale, Petrobras, Itaú, Bradesco e Ambev), junto com o ETF brasileiro <code>EWZ</code> e o futuro do <code>S&amp;P 500</code> (<code>ES=F</code>). O modelo combina essas variações — convertidas para reais pelo dólar <code>USDBRL=X</code> — para estimar onde o índice tende a abrir.
+      </p>
+      <h3>Rigor técnico e fórmulas</h3>
+      <p>
+        Para ADRs e o ETF <code>EWZ</code>, a variação em dólar precisa ser composta pela variação do câmbio (efeito multiplicativo de paridade cambial). Já os índices globais (<code>ES=F</code>, <code>^STOXX50E</code> Europa e <code>^HSI</code> Ásia — já abertos/fechados antes das 08h50 BRT) recebem ajuste de sensibilidade (<code>beta = 0.80</code>). Os pesos dos 9 componentes somam rigorosamente <code>100%</code>: EWZ (22%), S&amp;P 500 Futuro (25%), Vale (12%), Itaú (12%), Petrobras (10%), Bradesco (6%), Euro Stoxx 50 (6%), Hang Seng (4%) e Ambev (3%).
+      </p>
+      <div class="formula">
+        &Delta;%_ativo = (Preço_Atual - Fechamento_Anterior) / Fechamento_Anterior<br>
+        ADR / EWZ: &Delta;%_ajustada = (1 + &Delta;%_ativo) &times; (1 + &Delta;%_USDBRL) - 1<br>
+        S&amp;P 500 (ES=F): &Delta;%_ajustada = &Delta;%_ativo &times; &beta;  (&beta; = 0.80)<br>
+        &Delta;%_IBOV_teorico = &Sigma; (peso_i &times; &Delta;%_ajustada_i)<br>
+        IBOV_teorico = IBOV_fechamento &times; (1 + &Delta;%_IBOV_teorico)
+      </div>
+      <p>
+        Quando o pré-mercado americano está ativo (<code>marketState == "PRE"</code>), o painel utiliza automaticamente o <code>preMarketPrice</code> e exibe o selo <code>PRE</code> ao lado do ativo. No topo da Zona 1, a <strong>Saída do Modelo</strong> sintetiza o Gap Teórico em 4 níveis de intensidade alinhados ao backtest de 5 anos: <strong>Fraca / Ruído</strong> (<code>&lt; 0,25%</code>), <strong>Moderada</strong> (<code>0,25%–0,50%</code>), <strong>Forte</strong> (<code>0,50%–1,00%</code>) e <strong>Extrema</strong> (<code>&ge; 1,00%</code>), além de mostrar o tamanho do gap em % do <code>ATR₁₄</code> diário.
+      </p>
+    </article>
+
+    <article class="topic" id="carrego">
+      <h2>2. Carrego Real (Basis), Taxa Selic e Dias Úteis (DU)</h2>
+      <h3>Em linguagem simples</h3>
+      <p>
+        Quem compra o contrato futuro do Ibovespa (<code>WIN</code>) não precisa desembolsar todo o dinheiro à vista na hora — o capital pode ficar rendendo a taxa de juros (Selic/CDI) até o vencimento do contrato. Por arbitragem, o índice futuro negocia acima do Ibovespa à vista por essa diferença de juros, chamada de <strong>carrego</strong> ou <strong>Basis</strong>. Quanto mais perto do vencimento, menor o carrego, até zerar no dia do vencimento.
+      </p>
+      <h3>Rigor técnico e fórmulas</h3>
+      <p>
+        Os contratos de <code>WIN</code> vencem na <strong>quarta-feira mais próxima do dia 15 dos meses pares</strong> (Fev/G, Abr/J, Jun/M, Ago/Q, Out/V, Dez/Z), recuando para o dia útil anterior em caso de feriado nacional. A taxa Selic meta é obtida em tempo real via API oficial do Banco Central (SGS série 432, com fallback seguro de 14,75% a.a.) e capitalizada por <code>DU / 252</code> dias úteis:
+      </p>
+      <div class="formula">
+        Fator_Carrego = (1 + Selic_anual / 100) ^ (DU / 252)<br>
+        WIN_teorico = IBOV_teorico &times; Fator_Carrego<br>
+        Basis_Pontos = IBOV_fechamento &times; (Fator_Carrego - 1)<br>
+        Gap_Teorico_Pontos = WIN_teorico - (IBOV_fechamento + Basis_Pontos)
+      </div>
+      <p>
+        O <strong>Gap Teórico</strong> isola exatamente o movimento direcional esperado acima ou abaixo do ponto de equilíbrio teórico de fechamento do futuro (<code>IBOV_fechamento + Basis</code>). A soma dos impactos em pontos de cada ativo da tabela fecha exatamente no Gap Teórico (validação automática de consistência &le; 0,10 pt).
+      </p>
+    </article>
+
+    <article class="topic" id="regime">
+      <h2>3. Regime de Mercado Intraday &amp; Alerta VIX</h2>
+      <h3>Em linguagem simples</h3>
+      <p>
+        Nem todo dia de alta ou baixa tem a mesma qualidade. Às vezes o mundo inteiro empurra o mercado na mesma direção (tendência limpa); em outros dias, minério/petróleo sobem enquanto bancos caem (cabo de guerra), gerando movimentos mais travados e com mais ruído. O selo de Regime resume esse ambiente logo no topo do painel.
+      </p>
+      <h3>Regras fechadas de classificação (em ordem de prioridade)</h3>
+      <ul>
+        <li><strong>ALERTA VOLATILIDADE (VIX):</strong> prioridade máxima quando o índice de medo de Wall Street (<code>^VIX</code>) salta <code>&ge; +8,0%</code> no dia — sinal de estresse agudo e risco elevado de reversões bruscas.</li>
+        <li><strong>TENDÊNCIA ALTA LIMPA:</strong> Gap Teórico <code>&gt; +250 pts</code>, S&amp;P 500 futuro <code>&gt; +0,20%</code> e Índice Dólar global (<code>DXY</code>) em queda (<code>&lt; 0%</code> — apetite a risco global).</li>
+        <li><strong>TENDÊNCIA BAIXA LIMPA:</strong> Gap Teórico <code>&lt; -250 pts</code>, S&amp;P 500 futuro <code>&lt; -0,20%</code> e <code>DXY</code> em alta (<code>&gt; 0%</code> — fuga para segurança).</li>
+        <li><strong>CABO DE GUERRA / DIVERGÊNCIA:</strong> Gap em módulo <code>&gt; 200 pts</code>, mas <strong>Commodities</strong> e <strong>Bancos</strong> operam em sinais opostos com diferença superior a <code>1,0%</code>.</li>
+        <li><strong>NEUTRO / LATERAL:</strong> demais cenários sem alinhamento extremo.</li>
+      </ul>
+    </article>
+
+    <article class="topic" id="setorial-global">
+      <h2>4. Força Relativa Setorial &amp; Indicadores Globais</h2>
+      <h3>Em linguagem simples</h3>
+      <p>
+        O Ibovespa é fortemente concentrado em dois grandes motores domésticos — <strong>Commodities</strong> (Vale e Petrobras) e <strong>Bancos</strong> (Itaú e Bradesco) — além do fluxo <strong>Externo</strong> (EWZ e S&amp;P 500). Os cards setoriais mostram a média ponderada de cada bloco já ajustada pelo câmbio/beta.
+      </p>
+      <h3>Por que acompanhar os Indicadores Globais de Contexto?</h3>
+      <ul>
+        <li><strong>Nasdaq 100 (<code>NQ=F</code>):</strong> termômetro de apetite a risco e sensibilidade a juros americanos.</li>
+        <li><strong>Índice Dólar (<code>DX-Y.NYB</code>):</strong> força global do dólar frente a moedas fortes; DXY subindo tende a pressionar emergentes e commodities.</li>
+        <li><strong>Volatilidade VIX (<code>^VIX</code>):</strong> volatilidade implícita das opções do S&amp;P 500 nos próximos 30 dias.</li>
+        <li><strong>Petróleo Brent (<code>BZ=F</code>), Cobre Futuro (<code>HG=F</code>) e Rio Tinto (<code>RIO</code>):</strong> referências de energia e metais industriais ligadas a Petrobras e Vale (o Yahoo Finance não disponibiliza feed gratuito confiável do minério de ferro de Dalian/SGX, por isso usamos Cobre 24h e Rio Tinto como proxies líquidas de mineração).</li>
+        <li><strong>Ouro Futuro (<code>GC=F</code>) e Bitcoin (<code>BTC-USD</code>):</strong> termômetros 24/7 de aversão a risco (Ouro como refúgio) e apetite global a risco (Bitcoin, com correlação histórica positiva com mercados emergentes).</li>
+        <li><strong>Dados Oficiais do BDI da B3 (<code>D-1</code>):</strong> o painel consulta diretamente a API pública do Boletim Diário da B3 (sem chave privada) para exibir o <strong>Fluxo por Tipo de Participante</strong> (Estrangeiro, Institucional, Bancos e Pessoa Física), os <strong>Contratos em Aberto</strong> consolidados da tríade <code>IND+WIN</code> (1 IND = 5 WIN), <code>DOL+WDO</code> (1 DOL = 5 WDO) e <code>DI1</code> (com variação <code>&Delta; vs D-2</code>), o <strong>Ajuste Oficial B3</strong> do contrato <code>WIN</code> vigente e a curva de <strong>Juros Futuro (<code>DI1</code>)</strong> nos vértices curto, médio e longo.</li>
+      </ul>
+      <h3>Confluência de Fluxo B3 (Regras no 1º Card da Zona 1)</h3>
+      <p>
+        Acoplada ao card de <em>Expectativa de Abertura</em>, a <strong>Confluência de Fluxo B3</strong> cruza o Gap Teórico de hoje com o fluxo de participantes, a variação de contratos em aberto (<em>Open Interest</em>) e a curva de juros (<code>DI1</code>) de <code>D-1</code>:
+      </p>
+      <ul>
+        <li><strong>Leitura Preço &times; Open Interest (IND+WIN):</strong> Preço &uarr; + OI &uarr; (entrada de novas compras); Preço &uarr; + OI &darr; (cobertura de vendidos); Preço &darr; + OI &uarr; (entrada de novas vendas); Preço &darr; + OI &darr; (realização/desmonte de comprados).</li>
+        <li><strong>6 Cenários de Microestrutura:</strong> <em>Confluência Compradora</em>, <em>Confluência Vendedora</em>, <em>Risco de Short Squeeze</em> (vendidos de D-1 no contrapé com gap de alta forte), <em>Risco de Long Squeeze</em> (comprados de D-1 no contrapé com gap de baixa forte), <em>Distribuição Institucional / Peso em Repiques</em> (saída estrangeira forte absorvida por PF com juros pressionados) e <em>Fluxo Neutro</em>.</li>
+      </ul>
+      <div class="callout">
+        <strong>Nota de rigor:</strong> diferentemente das matrizes de 10 anos do <code>^BVSP</code> e do backtest de 5 anos, as regras de Confluência de Fluxo B3 são <strong>heurísticas educacionais de microestrutura</strong> (pois o BDI público limita a janela de <code>SharesInvesVolum</code> a ~21 dias úteis). Elas não alteram o cálculo matemático do <code>WIN Teórico</code>.
+      </div>
+    </article>
+
+    <article class="topic" id="liquidez-atr">
+      <h2>5. Níveis de Liquidez &amp; ATR (5 e 14 Dias)</h2>
+      <h3>Em linguagem simples</h3>
+      <p>
+        Máximas e mínimas da <strong>sessão atual (overnight 24h)</strong> e do <strong>dia anterior</strong> são regiões onde costumam se concentrar ordens institucionais e stops. Já o <strong>ATR (Average True Range)</strong> funciona como uma "régua" de quanto o ativo costuma oscilar em um pregão típico.
+      </p>
+      <h3>Rigor técnico e fórmulas</h3>
+      <p>
+        O <em>True Range</em> (TR) mede a amplitude real do dia incorporando eventuais gaps de abertura em relação ao fechamento anterior. O <code>ATR 5D</code> captura a volatilidade recente (curto prazo) e o <code>ATR 14D</code> a volatilidade estrutural (médio prazo). Quando <code>ATR 5D &gt; ATR 14D</code>, o mercado está em expansão de volatilidade; quando menor, em compressão.
+      </p>
+      <div class="formula">
+        TR_t = max(High_t - Low_t, |High_t - Close_{t-1}|, |Low_t - Close_{t-1}|)<br>
+        ATR_N = média simples dos últimos N pregões fechados (N = 5 e N = 14)
+      </div>
+    </article>
+
+    <article class="topic" id="er5">
+      <h2>6. Direcionalidade 5D — Razão de Eficiência de Kaufman (ER₅)</h2>
+      <h3>Em linguagem simples</h3>
+      <p>
+        Imagine caminhar 1 km em linha reta versus andar 1 km indo e voltando no mesmo quarteirão. A <strong>Razão de Eficiência de Kaufman (ER₅)</strong> mede exatamente isso nos últimos 5 pregões fechados do Ibovespa: quanto do caminho percorrido virou deslocamento líquido de verdade (perto de <code>1,00</code> = tendência limpa; perto de <code>0,00</code> = zigue-zague lateral).
+      </p>
+      <h3>Rigor técnico e classificação</h3>
+      <div class="formula">
+        ER_5 = |Close_t - Close_{t-5}| / &Sigma;_{k=0..4} |Close_{t-k} - Close_{t-k-1}|
+      </div>
+      <ul>
+        <li><strong>MUITO DIRECIONAL:</strong> <code>ER₅ &ge; 0,65</code> (deslocamento consistente em uma direção).</li>
+        <li><strong>MODERADO:</strong> <code>0,35 &le; ER₅ &lt; 0,65</code> (tendência com correções intermediárias).</li>
+        <li><strong>LATERAL:</strong> <code>ER₅ &lt; 0,35</code> (mercado congestionado, alta taxa de sobreposição).</li>
+      </ul>
+      <p>
+        O painel complementa o <code>ER₅</code> com o placar de dias (altas vs baixas), a amplitude do range dos últimos 5 dias e a <strong>posição percentual do fechamento dentro desse range</strong> (perto de 100% indica fechamento próximo da máxima da semana; perto de 0%, próximo da mínima).
+      </p>
+    </article>
+
+    <article class="topic" id="sequencias-d1">
+      <h2>7. Estudo Estatístico Adaptativo de Sequências (D+1 em 10 Anos)</h2>
+      <h3>Em linguagem simples — e por que é sempre D+1?</h3>
+      <p>
+        O alvo da previsão é <strong>sempre o próximo pregão (D+1)</strong>, pois o propósito do monitor é contextualizar a estatística histórica para o pregão que vai abrir. O que muda dinamicamente todos os dias é o <strong>tamanho da sequência atual (perna vigente)</strong> usada como filtro no histórico de 10 anos do Ibovespa:
+      </p>
+      <ul>
+        <li>Se o Ibovespa fechou <strong>1 dia Lateral</strong>, o estudo analisa todas as vezes em 10 anos que houve 1 dia Lateral e mede o que aconteceu no dia seguinte (<code>D+1</code>).</li>
+        <li>Se o Ibovespa engata <strong>4 dias consecutivos de Alta</strong>, o estudo automaticamente passa a filtrar todas as sequências históricas de 4 altas seguidas e mostra a frequência de continuação, lateralização ou correção no <code>D+1</code>.</li>
+      </ul>
+      <h3>Rigor técnico: normalização por ATR e backoff de amostra mínima</h3>
+      <p>
+        Para comparar períodos com níveis de preço e volatilidade muito diferentes ao longo de 10 anos (ex.: Ibovespa a 60 mil pts vs 170 mil pts), cada pregão fechado é classificado em múltiplos do <code>ATR₁₄</code> vigente <em>no dia anterior</em> (eliminando qualquer <em>look-ahead bias</em>):
+      </p>
+      <div class="formula">
+        ALTA_FORTE:      &Delta;Close_t &gt; +0,80 &times; ATR14_{t-1}<br>
+        ALTA_MODERADA:   +0,25 &times; ATR14_{t-1} &lt; &Delta;Close_t &le; +0,80 &times; ATR14_{t-1}<br>
+        LATERAL:         |&Delta;Close_t| &le; 0,25 &times; ATR14_{t-1}<br>
+        QUEDA_MODERADA:  -0,80 &times; ATR14_{t-1} &le; &Delta;Close_t &lt; -0,25 &times; ATR14_{t-1}<br>
+        QUEDA_FORTE:     &Delta;Close_t &lt; -0,80 &times; ATR14_{t-1}
+      </div>
+      <p>
+        <strong>Proteção contra amostra pequena (Backoff):</strong> sequências muito longas (ex.: 5 dias seguidos de queda) podem ocorrer poucas vezes em 10 anos. Se o padrão atual tiver menos de <code>20 ocorrências</code> históricas, o algoritmo recua automaticamente a janela (<code>N &rarr; N - 1</code>) até atingir pelo menos 20 amostras e avisa explicitamente no card qual janela foi utilizada.
+      </p>
+    </article>
+
+    <article class="topic" id="relogio-auditoria">
+      <h2>8. Relógio Operacional, Atraso das Cotações &amp; Auditoria (Zona 3)</h2>
+      <h3>Relógio Operacional e abertura dinâmica da NYSE</h3>
+      <p>
+        O relógio acompanha os marcos críticos em horário de Brasília (<code>America/Sao_Paulo</code>): <strong>09h00</strong> (abertura dos futuros WIN/WDO), <strong>09h30</strong> (janela típica de indicadores macro dos EUA), <strong>10h00</strong> (abertura das ações à vista na B3) e a <strong>abertura da NYSE</strong>, calculada dinamicamente a partir das <code>09h30</code> em <code>America/New_York</code> — ajustando-se sozinha entre <code>10h30 BRT</code> (horário de verão nos EUA) e <code>11h30 BRT</code> (horário padrão). Em fins de semana e feriados nacionais brasileiros, o painel sinaliza <strong>Mercado B3 Fechado</strong> e informa a data do próximo pregão útil.
+      </p>
+      <h3>Atraso das cotações (Yahoo Finance)</h3>
+      <div class="callout">
+        <strong>Importante sobre latência:</strong> todas as cotações de mercado vêm de feeds públicos do Yahoo Finance (sem APIs pagas). Ações e índices da B3 (<code>^BVSP</code>) possuem <strong>atraso típico de 15 minutos</strong>, e futuros internacionais (<code>ES=F</code>, <code>NQ=F</code>, <code>BZ=F</code>, <code>HG=F</code>) costumam ter atraso de 10 a 15 minutos. Além disso, o GitHub Actions atualiza o HTML a cada 5 min (08h00–10h55 BRT) e 15 min (11h00–17h45 BRT). Portanto, o painel serve para leitura de contexto macro e pré-abertura, e <strong>não</strong> substitui uma plataforma de negociação em tempo real.
+      </div>
+      <h3>Por que a Zona 3 audita o IBOV (<code>^BVSP</code>) e como funciona o Backtest?</h3>
+      <p>
+        O Yahoo Finance não disponibiliza séries históricas nem cotações gratuitas dos contratos futuros <code>WIN</code> da B3 (como <code>WINZ26</code>) — apenas do índice à vista <code>^BVSP</code>, que é o ativo-objeto do mini-índice. Como o <code>WIN</code> equivale a <code>IBOV &times; Fator_Carrego</code>, auditar o <code>IBOV Teórico</code> contra a abertura real do <code>^BVSP</code> mede com fidelidade o erro direcional e percentual do modelo.
+      </p>
+      <ul>
+        <li><strong>Auditoria AO VIVO (Zona 3):</strong> compara o snapshot gravado automaticamente na janela crítica <code>08h50–08h59 BRT</code> com a abertura real do <code>^BVSP</code> capturada após as 10h15 BRT em <code>data/snapshots.csv</code>, dia a dia.</li>
+        <li><strong>Backtest Estático de 5 Anos:</strong> exibido em resumo na Zona 3 e detalhado por faixa de gap e ano a ano em <a href="estatisticas.html#backtest" style="color: var(--info);">Estatísticas 10 Anos &amp; Backtest</a>. Avalia o modelo contra o retorno real diário (<code>Close(t)</code>) do <code>^BVSP</code>, pois em ~93% dos pregões o <code>Open(t)</code> do índice à vista no Yahoo Finance repete o fechamento anterior.</li>
+        <li><strong>O que é MAE (Erro Médio Absoluto)?</strong> É a distância média, em módulo (sem sinal), entre o que o modelo projetou e o que o índice realizou — evita que erros positivos e negativos se cancelem na média. Quanto menor o MAE, mais preciso o modelo.</li>
+        <li><strong>O que é Acerto em Liquidez Plena (Pregão Aberto)?</strong> Enquanto o <em>Acerto de Abertura</em> mede o cenário mais difícil (antes de todos os mercados terem liquidez total), a <em>Liquidez Plena</em> mede o acerto direcional da cesta quando B3, NYSE e futuros globais operam simultaneamente durante o pregão.</li>
+      </ul>
+    </article>
+
+    <div style="text-align: center; margin-top: 4px;">
+      <a class="btn-back" href="index.html">&larr; Voltar ao Monitor Macro WIN</a>
+    </div>
+
+    <footer>
+      <div class="legal">
+        Ferramenta quantitativa de caráter exclusivamente educacional e informativo. Não constitui recomendação de compra ou venda de ativos.
+      </div>
+      <div>
+        Monitor Macro WIN &bull; Documentação técnica pública &bull; Dados via Yahoo Finance (atraso de até 15 min na B3/futuros) &amp; Banco Central do Brasil
+      </div>
+    </footer>
+  </div>
+  <script data-goatcounter="https://bens2i.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

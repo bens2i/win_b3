@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estatísticas 10 Anos &amp; Backtest 5 Anos — Monitor Macro WIN (B3)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-card: #121826;
+      --bg-card-alt: #161e2e;
+      --border: #232d42;
+      --text: #e6edf7;
+      --text-muted: #93a3bc;
+      --pos: #22c55e;
+      --pos-bg: rgba(34, 197, 94, 0.14);
+      --neg: #ef4444;
+      --neg-bg: rgba(239, 68, 68, 0.14);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --info: #38bdf8;
+      --info-bg: rgba(56, 189, 248, 0.14);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+      padding: 18px 14px 48px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 22px;
+      background: linear-gradient(135deg, #121a2b 0%, #0f1624 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    header.topbar h1 { font-size: 1.28rem; font-weight: 700; }
+    header.topbar p { font-size: 0.85rem; color: var(--text-muted); margin-top: 3px; }
+
+    .btn-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--info-bg);
+      color: var(--info);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .btn-nav:hover { background: rgba(56, 189, 248, 0.24); }
+
+    .anchor-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .anchor-bar a {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .anchor-bar a:hover { border-color: var(--info); color: var(--info); }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .card h2 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-mini {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .kpi-mini .lbl {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kpi-mini .val {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .kpi-mini .sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      min-width: 640px;
+    }
+
+    th, td {
+      padding: 10px 10px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 600;
+      background: var(--bg-card-alt);
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+
+    tr.row-current {
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    tr.row-current td:first-child {
+      border-left: 3px solid var(--info);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-left: 6px;
+    }
+
+    .badge-info { background: var(--info-bg); color: var(--info); border: 1px solid rgba(56, 189, 248, 0.45); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid rgba(245, 158, 11, 0.4); }
+
+    .pos { color: var(--pos); }
+    .neg { color: var(--neg); }
+    .flat, .muted { color: var(--text-muted); }
+
+    .callout {
+      background: rgba(245, 158, 11, 0.11);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.84rem;
+      color: #fde68a;
+    }
+
+    footer {
+      margin-top: 8px;
+      padding: 16px 18px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    footer .legal { color: #cbd5e1; font-weight: 500; margin-bottom: 4px; }
+
+    @media (max-width: 900px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 580px) {
+      .grid-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <h1>Estatísticas Históricas (10 Anos ^BVSP) &amp; Backtest do Modelo (5 Anos)</h1>
+        <p>
+          Base ^BVSP: <strong>2498 pregões</strong> até 2026-12-04 &bull;
+          Destaque azul indica a faixa vigente do pregão atual
+        </p>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <a class="btn-nav" href="index.html">&larr; Voltar ao Painel</a>
+        <a class="btn-nav" href="guia.html">Guia &amp; Metodologia</a>
+      </div>
+    </header>
+
+    <nav class="anchor-bar">
+      <a href="#er5">1. Regime ER₅ &times; Direção</a>
+      <a href="#range5d">2. Posição no Range 5D</a>
+      <a href="#placar5d">3. Placar 5 Pregões</a>
+      <a href="#sequencias">4. Matriz de Sequências (1x–5x)</a>
+      <a href="#backtest">5. Backtest Completo 5 Anos</a>
+    </nav>
+
+    
+      
+
+      <section class="card" id="er5">
+        <h2>1. Regime de Eficiência de Kaufman (ER₅) &times; Direção 5D &rarr; D+1, D+3 e D+5</h2>
+        <p class="subtitle">
+          Avalia como o Ibovespa se comportou nos próximos 1, 3 e 5 pregões após 5 dias muito direcionais, moderados ou laterais. Amplitude expressa o range (Máx &minus; Mín) de <code>D+1</code> como % do <code>ATR₁₄</code> vigente.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Regime 5D</th>
+                <th>Amostra (N)</th>
+                <th>Alta D+1</th>
+                <th>Lateral D+1</th>
+                <th>Queda D+1</th>
+                <th>Ret. D+1</th>
+                <th>Ret. D+3</th>
+                <th>Ret. D+5</th>
+                <th>Ampl. D+1 (% ATR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+                <tr class="">
+                  <td>
+                    <strong>MUITO DIRECIONAL (Alta)</strong>
+                    
+                    
+                  </td>
+                  <td>433</td>
+                  <td class="pos">35,8%</td>
+                  <td style="color: var(--warn);">35,1%</td>
+                  <td class="neg">29,1%</td>
+                  <td class="pos"><strong>+0,06%</strong></td>
+                  <td class="pos"><strong>+0,28%</strong></td>
+                  <td class="pos"><strong>+0,51%</strong></td>
+                  <td>94,1%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>MUITO DIRECIONAL (Baixa)</strong>
+                    
+                    
+                  </td>
+                  <td>261</td>
+                  <td class="pos">43,3%</td>
+                  <td style="color: var(--warn);">25,7%</td>
+                  <td class="neg">31,0%</td>
+                  <td class="pos"><strong>+0,27%</strong></td>
+                  <td class="pos"><strong>+0,35%</strong></td>
+                  <td class="pos"><strong>+0,39%</strong></td>
+                  <td>104,2%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>MODERADO (Alta)</strong>
+                    
+                    
+                  </td>
+                  <td>405</td>
+                  <td class="pos">42,0%</td>
+                  <td style="color: var(--warn);">25,7%</td>
+                  <td class="neg">32,3%</td>
+                  <td class="pos"><strong>+0,12%</strong></td>
+                  <td class="pos"><strong>+0,27%</strong></td>
+                  <td class="pos"><strong>+0,33%</strong></td>
+                  <td>96,3%</td>
+                </tr>
+              
+                <tr class="row-current">
+                  <td>
+                    <strong>MODERADO (Baixa)</strong>
+                    <span class="badge badge-info">ATUAL</span>
+                    
+                  </td>
+                  <td>347</td>
+                  <td class="pos">40,3%</td>
+                  <td style="color: var(--warn);">22,8%</td>
+                  <td class="neg">36,9%</td>
+                  <td class="flat"><strong>-0,00%</strong></td>
+                  <td class="pos"><strong>+0,25%</strong></td>
+                  <td class="pos"><strong>+0,26%</strong></td>
+                  <td>110,7%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>LATERAL</strong>
+                    
+                    
+                  </td>
+                  <td>1050</td>
+                  <td class="pos">35,8%</td>
+                  <td style="color: var(--warn);">28,6%</td>
+                  <td class="neg">35,6%</td>
+                  <td class="neg"><strong>-0,01%</strong></td>
+                  <td class="neg"><strong>-0,02%</strong></td>
+                  <td class="pos"><strong>+0,10%</strong></td>
+                  <td>103,3%</td>
+                </tr>
+              
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="range5d">
+        <h2>2. Posição do Fechamento no Range de 5 Dias &rarr; D+1, D+3 e D+5</h2>
+        <p class="subtitle">
+          Testa reversão à média vs. rompimento nos extremos semanais (fechamento próximo da mínima <code>0–20%</code> ou máxima <code>80–100%</code> dos últimos 5 pregões).
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Posição no Range 5D</th>
+                <th>Amostra (N)</th>
+                <th>Alta D+1</th>
+                <th>Lateral D+1</th>
+                <th>Queda D+1</th>
+                <th>Ret. D+1</th>
+                <th>Ret. D+3</th>
+                <th>Ret. D+5</th>
+                <th>Ampl. D+1 (% ATR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+                <tr class="row-current">
+                  <td>
+                    <strong>0% – 20% (Fundo 5D)</strong>
+                    <span class="badge badge-info">ATUAL</span>
+                    
+                  </td>
+                  <td>532</td>
+                  <td class="pos">40,6%</td>
+                  <td style="color: var(--warn);">29,5%</td>
+                  <td class="neg">29,9%</td>
+                  <td class="pos"><strong>+0,20%</strong></td>
+                  <td class="pos"><strong>+0,29%</strong></td>
+                  <td class="pos"><strong>+0,44%</strong></td>
+                  <td>105,5%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>20% – 40%</strong>
+                    
+                    
+                  </td>
+                  <td>405</td>
+                  <td class="pos">38,3%</td>
+                  <td style="color: var(--warn);">25,7%</td>
+                  <td class="neg">36,0%</td>
+                  <td class="neg"><strong>-0,06%</strong></td>
+                  <td class="pos"><strong>+0,22%</strong></td>
+                  <td class="pos"><strong>+0,28%</strong></td>
+                  <td>106,9%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>40% – 60% (Meio 5D)</strong>
+                    
+                    
+                  </td>
+                  <td>378</td>
+                  <td class="pos">37,6%</td>
+                  <td style="color: var(--warn);">24,6%</td>
+                  <td class="neg">37,8%</td>
+                  <td class="neg"><strong>-0,03%</strong></td>
+                  <td class="pos"><strong>+0,00%</strong></td>
+                  <td class="pos"><strong>+0,05%</strong></td>
+                  <td>106,7%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>60% – 80%</strong>
+                    
+                    
+                  </td>
+                  <td>413</td>
+                  <td class="pos">40,9%</td>
+                  <td style="color: var(--warn);">24,9%</td>
+                  <td class="neg">34,1%</td>
+                  <td class="pos"><strong>+0,11%</strong></td>
+                  <td class="pos"><strong>+0,15%</strong></td>
+                  <td class="pos"><strong>+0,07%</strong></td>
+                  <td>99,0%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>80% – 100% (Topo 5D)</strong>
+                    
+                    
+                  </td>
+                  <td>768</td>
+                  <td class="pos">35,4%</td>
+                  <td style="color: var(--warn);">31,9%</td>
+                  <td class="neg">32,7%</td>
+                  <td class="pos"><strong>+0,02%</strong></td>
+                  <td class="pos"><strong>+0,11%</strong></td>
+                  <td class="pos"><strong>+0,33%</strong></td>
+                  <td>95,3%</td>
+                </tr>
+              
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="placar5d">
+        <h2>3. Placar dos Últimos 5 Pregões (Altas vs. Baixas) &rarr; D+1, D+3 e D+5</h2>
+        <p class="subtitle">
+          Distribuição histórica condicionada apenas à contagem de dias positivos/negativos na semana (sem ponderar intensidade — por isso costuma ser mais neutra que a Posição no Range 5D).
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Placar 5D</th>
+                <th>Amostra (N)</th>
+                <th>Alta D+1</th>
+                <th>Lateral D+1</th>
+                <th>Queda D+1</th>
+                <th>Ret. D+1</th>
+                <th>Ret. D+3</th>
+                <th>Ret. D+5</th>
+                <th>Ampl. D+1 (% ATR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+                <tr class="">
+                  <td>
+                    <strong>5 Altas / 0 Baixas</strong>
+                    
+                    
+                  </td>
+                  <td>110</td>
+                  <td class="pos">36,4%</td>
+                  <td style="color: var(--warn);">36,4%</td>
+                  <td class="neg">27,3%</td>
+                  <td class="pos"><strong>+0,10%</strong></td>
+                  <td class="pos"><strong>+0,46%</strong></td>
+                  <td class="pos"><strong>+0,87%</strong></td>
+                  <td>89,4%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>4 Altas / 1 Baixa</strong>
+                    
+                    
+                  </td>
+                  <td>401</td>
+                  <td class="pos">36,7%</td>
+                  <td style="color: var(--warn);">33,4%</td>
+                  <td class="neg">29,9%</td>
+                  <td class="pos"><strong>+0,07%</strong></td>
+                  <td class="pos"><strong>+0,28%</strong></td>
+                  <td class="pos"><strong>+0,42%</strong></td>
+                  <td>98,4%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>3 Altas / 2 Baixas</strong>
+                    
+                    
+                  </td>
+                  <td>818</td>
+                  <td class="pos">37,3%</td>
+                  <td style="color: var(--warn);">29,6%</td>
+                  <td class="neg">33,1%</td>
+                  <td class="pos"><strong>+0,06%</strong></td>
+                  <td class="pos"><strong>+0,06%</strong></td>
+                  <td class="pos"><strong>+0,14%</strong></td>
+                  <td>97,4%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>2 Altas / 3 Baixas</strong>
+                    
+                    
+                  </td>
+                  <td>782</td>
+                  <td class="pos">37,9%</td>
+                  <td style="color: var(--warn);">24,8%</td>
+                  <td class="neg">37,3%</td>
+                  <td class="neg"><strong>-0,04%</strong></td>
+                  <td class="pos"><strong>+0,04%</strong></td>
+                  <td class="pos"><strong>+0,10%</strong></td>
+                  <td>107,7%</td>
+                </tr>
+              
+                <tr class="row-current">
+                  <td>
+                    <strong>1 Alta / 4 Baixas</strong>
+                    <span class="badge badge-info">ATUAL</span>
+                    
+                  </td>
+                  <td>326</td>
+                  <td class="pos">43,9%</td>
+                  <td style="color: var(--warn);">22,1%</td>
+                  <td class="neg">34,0%</td>
+                  <td class="pos"><strong>+0,19%</strong></td>
+                  <td class="pos"><strong>+0,44%</strong></td>
+                  <td class="pos"><strong>+0,55%</strong></td>
+                  <td>105,8%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>0 Altas / 5 Baixas</strong>
+                    
+                    
+                  </td>
+                  <td>59</td>
+                  <td class="pos">39,0%</td>
+                  <td style="color: var(--warn);">33,9%</td>
+                  <td class="neg">27,1%</td>
+                  <td class="pos"><strong>+0,17%</strong></td>
+                  <td class="pos"><strong>+0,06%</strong></td>
+                  <td class="pos"><strong>+0,15%</strong></td>
+                  <td>104,4%</td>
+                </tr>
+              
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="sequencias">
+        <h2>4. Matriz Completa de Sequências Consecutivas (1x a 5x) &rarr; D+1, D+3 e D+5</h2>
+        <p class="subtitle">
+          Escada completa de sequências normalizadas por <code>ATR₁₄</code> (sem <em>look-ahead</em>). Linhas marcadas com <code>N&lt;20</code> têm amostra reduzida — no painel principal o modelo aplica <em>backoff</em> automático.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sequência (Run-Length)</th>
+                <th>Amostra (N)</th>
+                <th>Alta D+1</th>
+                <th>Lateral D+1</th>
+                <th>Queda D+1</th>
+                <th>Ret. D+1</th>
+                <th>Ret. D+3</th>
+                <th>Ret. D+5</th>
+                <th>Ampl. D+1 (% ATR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+                <tr class="">
+                  <td>
+                    <strong>1x Alta</strong>
+                    
+                    
+                  </td>
+                  <td>955</td>
+                  <td class="pos">36,6%</td>
+                  <td style="color: var(--warn);">29,3%</td>
+                  <td class="neg">34,0%</td>
+                  <td class="neg"><strong>-0,00%</strong></td>
+                  <td class="pos"><strong>+0,08%</strong></td>
+                  <td class="pos"><strong>+0,15%</strong></td>
+                  <td>99,3%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>2x Alta</strong>
+                    
+                    
+                  </td>
+                  <td>350</td>
+                  <td class="pos">33,7%</td>
+                  <td style="color: var(--warn);">32,9%</td>
+                  <td class="neg">33,4%</td>
+                  <td class="pos"><strong>+0,00%</strong></td>
+                  <td class="pos"><strong>+0,15%</strong></td>
+                  <td class="pos"><strong>+0,23%</strong></td>
+                  <td>98,3%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>3x Alta</strong>
+                    
+                    
+                  </td>
+                  <td>118</td>
+                  <td class="pos">38,1%</td>
+                  <td style="color: var(--warn);">38,1%</td>
+                  <td class="neg">23,7%</td>
+                  <td class="pos"><strong>+0,10%</strong></td>
+                  <td class="pos"><strong>+0,34%</strong></td>
+                  <td class="pos"><strong>+0,44%</strong></td>
+                  <td>93,6%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>4x Alta</strong>
+                    
+                    
+                  </td>
+                  <td>45</td>
+                  <td class="pos">42,2%</td>
+                  <td style="color: var(--warn);">33,3%</td>
+                  <td class="neg">24,4%</td>
+                  <td class="pos"><strong>+0,32%</strong></td>
+                  <td class="pos"><strong>+0,31%</strong></td>
+                  <td class="pos"><strong>+0,59%</strong></td>
+                  <td>100,8%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>5x Alta</strong>
+                    
+                    <span class="badge badge-warn">N&lt;20</span>
+                  </td>
+                  <td>19</td>
+                  <td class="pos">31,6%</td>
+                  <td style="color: var(--warn);">21,1%</td>
+                  <td class="neg">47,4%</td>
+                  <td class="neg"><strong>-0,04%</strong></td>
+                  <td class="pos"><strong>+0,10%</strong></td>
+                  <td class="pos"><strong>+0,39%</strong></td>
+                  <td>98,2%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>1x Queda</strong>
+                    
+                    
+                  </td>
+                  <td>840</td>
+                  <td class="pos">39,5%</td>
+                  <td style="color: var(--warn);">28,2%</td>
+                  <td class="neg">32,3%</td>
+                  <td class="pos"><strong>+0,14%</strong></td>
+                  <td class="pos"><strong>+0,23%</strong></td>
+                  <td class="pos"><strong>+0,31%</strong></td>
+                  <td>104,7%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>2x Queda</strong>
+                    
+                    
+                  </td>
+                  <td>271</td>
+                  <td class="pos">42,1%</td>
+                  <td style="color: var(--warn);">28,0%</td>
+                  <td class="neg">29,9%</td>
+                  <td class="pos"><strong>+0,19%</strong></td>
+                  <td class="pos"><strong>+0,22%</strong></td>
+                  <td class="pos"><strong>+0,36%</strong></td>
+                  <td>107,7%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>3x Queda</strong>
+                    
+                    
+                  </td>
+                  <td>81</td>
+                  <td class="pos">43,2%</td>
+                  <td style="color: var(--warn);">30,9%</td>
+                  <td class="neg">25,9%</td>
+                  <td class="pos"><strong>+0,26%</strong></td>
+                  <td class="pos"><strong>+0,24%</strong></td>
+                  <td class="pos"><strong>+0,37%</strong></td>
+                  <td>110,7%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>4x Queda</strong>
+                    
+                    
+                  </td>
+                  <td>21</td>
+                  <td class="pos">52,4%</td>
+                  <td style="color: var(--warn);">23,8%</td>
+                  <td class="neg">23,8%</td>
+                  <td class="pos"><strong>+0,16%</strong></td>
+                  <td class="pos"><strong>+0,26%</strong></td>
+                  <td class="pos"><strong>+0,13%</strong></td>
+                  <td>121,3%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>5x Queda</strong>
+                    
+                    <span class="badge badge-warn">N&lt;20</span>
+                  </td>
+                  <td>5</td>
+                  <td class="pos">60,0%</td>
+                  <td style="color: var(--warn);">40,0%</td>
+                  <td class="neg">0,0%</td>
+                  <td class="pos"><strong>+0,53%</strong></td>
+                  <td class="neg"><strong>-0,85%</strong></td>
+                  <td class="neg"><strong>-1,36%</strong></td>
+                  <td>110,9%</td>
+                </tr>
+              
+                <tr class="row-current">
+                  <td>
+                    <strong>1x Lateral</strong>
+                    <span class="badge badge-info">ATUAL</span>
+                    
+                  </td>
+                  <td>701</td>
+                  <td class="pos">38,8%</td>
+                  <td style="color: var(--warn);">26,4%</td>
+                  <td class="neg">34,8%</td>
+                  <td class="pos"><strong>+0,02%</strong></td>
+                  <td class="pos"><strong>+0,16%</strong></td>
+                  <td class="pos"><strong>+0,35%</strong></td>
+                  <td>101,4%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>2x Lateral</strong>
+                    
+                    
+                  </td>
+                  <td>185</td>
+                  <td class="pos">38,9%</td>
+                  <td style="color: var(--warn);">25,4%</td>
+                  <td class="neg">35,7%</td>
+                  <td class="pos"><strong>+0,07%</strong></td>
+                  <td class="pos"><strong>+0,31%</strong></td>
+                  <td class="pos"><strong>+0,62%</strong></td>
+                  <td>98,4%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>3x Lateral</strong>
+                    
+                    
+                  </td>
+                  <td>47</td>
+                  <td class="pos">36,2%</td>
+                  <td style="color: var(--warn);">31,9%</td>
+                  <td class="neg">31,9%</td>
+                  <td class="pos"><strong>+0,02%</strong></td>
+                  <td class="pos"><strong>+0,09%</strong></td>
+                  <td class="pos"><strong>+0,37%</strong></td>
+                  <td>94,7%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>4x Lateral</strong>
+                    
+                    <span class="badge badge-warn">N&lt;20</span>
+                  </td>
+                  <td>15</td>
+                  <td class="pos">33,3%</td>
+                  <td style="color: var(--warn);">26,7%</td>
+                  <td class="neg">40,0%</td>
+                  <td class="neg"><strong>-0,14%</strong></td>
+                  <td class="neg"><strong>-0,17%</strong></td>
+                  <td class="pos"><strong>+0,45%</strong></td>
+                  <td>101,9%</td>
+                </tr>
+              
+                <tr class="">
+                  <td>
+                    <strong>5x Lateral</strong>
+                    
+                    <span class="badge badge-warn">N&lt;20</span>
+                  </td>
+                  <td>4</td>
+                  <td class="pos">50,0%</td>
+                  <td style="color: var(--warn);">0,0%</td>
+                  <td class="neg">50,0%</td>
+                  <td class="neg"><strong>-0,48%</strong></td>
+                  <td class="pos"><strong>+0,02%</strong></td>
+                  <td class="pos"><strong>+1,38%</strong></td>
+                  <td>124,8%</td>
+                </tr>
+              
+            </tbody>
+          </table>
+        </div>
+      </section>
+    
+
+    
+      
+      
+      <section class="card" id="backtest">
+        <h2>5. Backtest Estático Completo do Modelo Teórico (5 Anos — 1257 Pregões)</h2>
+        <p class="subtitle">
+          Período: <strong>2021-11-23 a 2026-12-04</strong> &bull;
+          Pesos avaliados: <code>VALE:0.12,PBR:0.10,ITUB:0.12,BBD:0.06,ABEV:0.03,EWZ:0.22,ES=F:0.25,^STOXX50E:0.06,^HSI:0.04</code> &bull;
+          Calculado em 2026-12-06
+        </p>
+
+        <div class="callout">
+          <strong>Glossário &amp; transparência metodológica:</strong><br>
+          &bull; <strong>MAE (Mean Absolute Error / Erro Médio Absoluto):</strong> distância média, em módulo (sem sinal), entre o retorno projetado e o realizado — quanto menor, mais preciso.<br>
+          &bull; <strong>Abertura (Proxy):</strong> usa <code>Close(t)</code> da Ásia (já fechada antes das 08h50) e <code>Open(t)</code> de Europa, futuros e ADRs/EWZ contra o retorno diário <code>Close(t)</code> do <code>^BVSP</code> (pois o <code>Open(t)</code> do <code>^BVSP</code> no Yahoo repete o fechamento anterior em ~93% dos dias).<br>
+          &bull; <strong>Liquidez Plena (Pregão Aberto):</strong> mede o acerto direcional da cesta quando B3, NYSE e futuros globais estão abertos simultaneamente (<code>Close-to-Close</code>).
+        </div>
+
+        <div class="grid-4">
+          <div class="kpi-mini">
+            <div class="lbl">Acerto Direcional (Abertura)</div>
+            <div class="val pos">63,8%</div>
+            <div class="sub">Corr: 0,508 &bull; MAE: 0,84%</div>
+          </div>
+          <div class="kpi-mini">
+            <div class="lbl">Gaps Relevantes (&ge; 0,50%)</div>
+            <div class="val pos">70,6%</div>
+            <div class="sub">686 pregões com sinal forte</div>
+          </div>
+          <div class="kpi-mini">
+            <div class="lbl">Liquidez Plena (Intraday)</div>
+            <div class="val pos">77,4%</div>
+            <div class="sub">Corr: 0,783 &bull; MAE: 0,64%</div>
+          </div>
+          <div class="kpi-mini">
+            <div class="lbl">Intraday em Gaps &ge; 0,50%</div>
+            <div class="val pos">86,7%</div>
+            <div class="sub">842 pregões</div>
+          </div>
+        </div>
+
+        <h3 style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--info); margin: 14px 0 8px;">Desempenho por Intensidade do Gap Teórico</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Faixa de |Gap Teórico|</th>
+                <th>Pregões (N)</th>
+                <th>Acerto Direcional (Abertura)</th>
+                <th>MAE (Abertura)</th>
+                <th>Acerto Liquidez Plena</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td><strong>&lt; 0,25% (Ruído / Fraco)</strong></td>
+                  <td>298</td>
+                  <td class="pos"><strong>52,0%</strong></td>
+                  <td>0,758%</td>
+                  <td>78,2%</td>
+                </tr>
+              
+                <tr>
+                  <td><strong>0,25% – 0,50% (Moderado)</strong></td>
+                  <td>273</td>
+                  <td class="pos"><strong>59,7%</strong></td>
+                  <td>0,718%</td>
+                  <td>74,4%</td>
+                </tr>
+              
+                <tr>
+                  <td><strong>0,50% – 1,00% (Forte)</strong></td>
+                  <td>383</td>
+                  <td class="pos"><strong>65,5%</strong></td>
+                  <td>0,782%</td>
+                  <td>76,0%</td>
+                </tr>
+              
+                <tr>
+                  <td><strong>≥ 1,00% (Extremo)</strong></td>
+                  <td>303</td>
+                  <td class="pos"><strong>76,9%</strong></td>
+                  <td>1,103%</td>
+                  <td>81,2%</td>
+                </tr>
+              
+            </tbody>
+          </table>
+        </div>
+
+        <h3 style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--info); margin: 18px 0 8px;">Consistência Ano a Ano</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ano</th>
+                <th>Pregões (N)</th>
+                <th>Acerto Geral (Abertura)</th>
+                <th>Gaps &ge; 0,50% (Abertura)</th>
+                <th>MAE (Abertura)</th>
+                <th>Acerto Liquidez Plena</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td><strong>2026</strong></td>
+                  <td>231</td>
+                  <td class="pos"><strong>64,1%</strong></td>
+                  <td><strong>70,5%</strong> <span class="muted">(n=122)</span></td>
+                  <td>0,932%</td>
+                  <td>77,1%</td>
+                </tr>
+              
+                <tr>
+                  <td><strong>2025</strong></td>
+                  <td>250</td>
+                  <td class="pos"><strong>60,8%</strong></td>
+                  <td><strong>71,3%</strong> <span class="muted">(n=129)</span></td>
+                  <td>0,730%</td>
+                  <td>79,2%</td>
+                </tr>
+              
+                <tr>
+                  <td><strong>2024</strong></td>
+                  <td>251</td>
+                  <td class="pos"><strong>66,1%</strong></td>
+                  <td><strong>73,4%</strong> <span class="muted">(n=128)</span></td>
+                  <td>0,670%</td>
+                  <td>74,1%</td>
+                </tr>
+              
+                <tr>
+                  <td><strong>2023</strong></td>
+                  <td>248</td>
+                  <td class="pos"><strong>66,9%</strong></td>
+                  <td><strong>70,1%</strong> <span class="muted">(n=127)</span></td>
+                  <td>0,788%</td>
+                  <td>79,0%</td>
+                </tr>
+              
+                <tr>
+                  <td><strong>2022</strong></td>
+                  <td>250</td>
+                  <td class="pos"><strong>59,6%</strong></td>
+                  <td><strong>66,9%</strong> <span class="muted">(n=163)</span></td>
+                  <td>1,081%</td>
+                  <td>76,8%</td>
+                </tr>
+              
+                <tr>
+                  <td><strong>2021</strong></td>
+                  <td>27</td>
+                  <td class="pos"><strong>77,8%</strong></td>
+                  <td><strong>82,4%</strong> <span class="muted">(n=17)</span></td>
+                  <td>0,886%</td>
+                  <td>85,2%</td>
+                </tr>
+              
+            </tbody>
+          </table>
+        </div>
+      </section>
+    
+
+    <div style="text-align: center; margin-top: 4px;">
+      <a class="btn-nav" href="index.html">&larr; Voltar ao Monitor Macro WIN</a>
+    </div>
+
+    <footer>
+      <div class="legal">
+        Ferramenta quantitativa de caráter exclusivamente educacional e informativo. Não constitui recomendação de compra ou venda de ativos.
+      </div>
+      <div>
+        Monitor Macro WIN &bull; Estudo estatístico de 10 anos (^BVSP) &amp; Backtest estático de 5 anos &bull; Dados via Yahoo Finance
+      </div>
+    </footer>
+  </div>
+  <script data-goatcounter="https://bens2i.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

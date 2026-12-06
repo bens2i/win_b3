@@ -1,0 +1,37 @@
+{
+  "referencia_b3": {
+    "ticker_ibov": "^BVSP",
+    "ticker_dolar": "USDBRL=X",
+    "beta_sp500": 0.80,
+    "refresh_html_segundos": 300,
+    "dias_uteis_vencimento_fallback": 22
+  },
+  "parametros_estatisticos": {
+    "anos_historico_ibov": 10,
+    "amostra_minima_ocorrencias": 20,
+    "max_dias_sequencia": 5,
+    "limiar_atr_forte": 0.80,
+    "limiar_atr_moderado": 0.25
+  },
+  "componentes_ibov": [
+    { "id": "vale", "nome": "Vale ADR", "ticker": "VALE", "tipo": "adr", "setor": "Commodities", "peso": 0.12 },
+    { "id": "petr", "nome": "Petrobras ADR", "ticker": "PBR", "tipo": "adr", "setor": "Commodities", "peso": 0.10 },
+    { "id": "itub", "nome": "Itaú Unibanco ADR", "ticker": "ITUB", "tipo": "adr", "setor": "Bancos", "peso": 0.12 },
+    { "id": "bbd", "nome": "Bradesco ADR", "ticker": "BBD", "tipo": "adr", "setor": "Bancos", "peso": 0.06 },
+    { "id": "abev", "nome": "Ambev ADR", "ticker": "ABEV", "tipo": "adr", "setor": "Consumo", "peso": 0.03 },
+    { "id": "ewz", "nome": "ETF MSCI Brazil", "ticker": "EWZ", "tipo": "etf_brl", "setor": "Externo", "peso": 0.22 },
+    { "id": "sp500", "nome": "S&P 500 Futuro", "ticker": "ES=F", "tipo": "indice_global", "setor": "Externo", "peso": 0.25 },
+    { "id": "stoxx50", "nome": "Euro Stoxx 50 (Europa)", "ticker": "^STOXX50E", "tipo": "indice_global", "setor": "Externo", "peso": 0.06 },
+    { "id": "hsi", "nome": "Hang Seng (Ásia)", "ticker": "^HSI", "tipo": "indice_global", "setor": "Externo", "peso": 0.04 }
+  ],
+  "indicadores_contexto": [
+    { "id": "nasdaq", "nome": "Nasdaq 100 Futuro", "ticker": "NQ=F", "setor": "Externo", "futuro_24h": true },
+    { "id": "dxy", "nome": "Índice Dólar (DXY)", "ticker": "DX-Y.NYB", "setor": "Moedas", "futuro_24h": true },
+    { "id": "vix", "nome": "Volatilidade VIX", "ticker": "^VIX", "setor": "Risco", "futuro_24h": false },
+    { "id": "brent", "nome": "Petróleo Brent", "ticker": "BZ=F", "setor": "Commodities", "futuro_24h": true },
+    { "id": "cobre", "nome": "Cobre Futuro (Metais / China)", "ticker": "HG=F", "setor": "Commodities", "futuro_24h": true },
+    { "id": "minerio_proxy", "nome": "Rio Tinto (Proxy Minério)", "ticker": "RIO", "setor": "Commodities", "futuro_24h": false },
+    { "id": "ouro", "nome": "Ouro Futuro (Refúgio)", "ticker": "GC=F", "setor": "Metais", "futuro_24h": true },
+    { "id": "btc", "nome": "Bitcoin (Risco 24/7)", "ticker": "BTC-USD", "setor": "Cripto", "futuro_24h": true }
+  ]
+}

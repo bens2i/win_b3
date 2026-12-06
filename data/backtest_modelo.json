@@ -1,0 +1,109 @@
+{
+  "data_calculo": "2026-12-06",
+  "periodo_inicio": "2021-11-23",
+  "periodo_fim": "2026-12-04",
+  "total_pregoes": 1257,
+  "assinatura_modelo": "VALE:0.12,PBR:0.10,ITUB:0.12,BBD:0.06,ABEV:0.03,EWZ:0.22,ES=F:0.25,^STOXX50E:0.06,^HSI:0.04",
+  "resumo_abertura": {
+    "total_pregoes": 1257,
+    "acerto_direcional_geral_pct": 63.8,
+    "acerto_gaps_relevantes_pct": 70.6,
+    "n_gaps_relevantes": 686,
+    "mae_pct": 0.84,
+    "correlacao": 0.508
+  },
+  "resumo_intraday": {
+    "total_pregoes": 1257,
+    "acerto_direcional_geral_pct": 77.4,
+    "acerto_gaps_relevantes_pct": 86.7,
+    "n_gaps_relevantes": 842,
+    "mae_pct": 0.639,
+    "correlacao": 0.783
+  },
+  "por_faixa_gap": [
+    {
+      "faixa": "< 0,25% (Ruído / Fraco)",
+      "amostra": 298,
+      "acerto_direcional_pct": 52.0,
+      "mae_pct": 0.758,
+      "acerto_intraday_pct": 78.2
+    },
+    {
+      "faixa": "0,25% – 0,50% (Moderado)",
+      "amostra": 273,
+      "acerto_direcional_pct": 59.7,
+      "mae_pct": 0.718,
+      "acerto_intraday_pct": 74.4
+    },
+    {
+      "faixa": "0,50% – 1,00% (Forte)",
+      "amostra": 383,
+      "acerto_direcional_pct": 65.5,
+      "mae_pct": 0.782,
+      "acerto_intraday_pct": 76.0
+    },
+    {
+      "faixa": "≥ 1,00% (Extremo)",
+      "amostra": 303,
+      "acerto_direcional_pct": 76.9,
+      "mae_pct": 1.103,
+      "acerto_intraday_pct": 81.2
+    }
+  ],
+  "por_ano": [
+    {
+      "ano": 2026,
+      "amostra": 231,
+      "acerto_abertura_pct": 64.1,
+      "acerto_gaps_relevantes_pct": 70.5,
+      "n_gaps_relevantes": 122,
+      "mae_abertura_pct": 0.932,
+      "acerto_intraday_pct": 77.1
+    },
+    {
+      "ano": 2025,
+      "amostra": 250,
+      "acerto_abertura_pct": 60.8,
+      "acerto_gaps_relevantes_pct": 71.3,
+      "n_gaps_relevantes": 129,
+      "mae_abertura_pct": 0.73,
+      "acerto_intraday_pct": 79.2
+    },
+    {
+      "ano": 2024,
+      "amostra": 251,
+      "acerto_abertura_pct": 66.1,
+      "acerto_gaps_relevantes_pct": 73.4,
+      "n_gaps_relevantes": 128,
+      "mae_abertura_pct": 0.67,
+      "acerto_intraday_pct": 74.1
+    },
+    {
+      "ano": 2023,
+      "amostra": 248,
+      "acerto_abertura_pct": 66.9,
+      "acerto_gaps_relevantes_pct": 70.1,
+      "n_gaps_relevantes": 127,
+      "mae_abertura_pct": 0.788,
+      "acerto_intraday_pct": 79.0
+    },
+    {
+      "ano": 2022,
+      "amostra": 250,
+      "acerto_abertura_pct": 59.6,
+      "acerto_gaps_relevantes_pct": 66.9,
+      "n_gaps_relevantes": 163,
+      "mae_abertura_pct": 1.081,
+      "acerto_intraday_pct": 76.8
+    },
+    {
+      "ano": 2021,
+      "amostra": 27,
+      "acerto_abertura_pct": 77.8,
+      "acerto_gaps_relevantes_pct": 82.4,
+      "n_gaps_relevantes": 17,
+      "mae_abertura_pct": 0.886,
+      "acerto_intraday_pct": 85.2
+    }
+  ]
+}
