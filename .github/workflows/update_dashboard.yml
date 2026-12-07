@@ -26,10 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout do repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: "pip"
@@ -41,7 +41,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Executar testes unitários
-        run: pytest tests/test_calculator.py
+        run: python -m pytest tests/test_calculator.py -v
 
       - name: Executar pipeline do Monitor Macro WIN
         env:
