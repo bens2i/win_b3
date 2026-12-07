@@ -686,6 +686,7 @@ DASHBOARD_TEMPLATE = """<!DOCTYPE html>
       <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
         <div class="meta-clock">
           <div>Última atualização (BRT): <strong>{{ clock.timestamp_brt_str }}</strong></div>
+          <div>Próxima atualização prevista: <strong style="color: var(--info);">{{ clock.proxima_atualizacao_str }}</strong></div>
           <div>Relógio local: <strong id="live-brt-clock">--:--:--</strong> &bull; Auto-refresh em <span id="refresh-countdown">{{ refresh_html_segundos }}s</span></div>
           <div style="font-size: 0.74rem; margin-top: 2px;">Cotações Yahoo Finance (atraso de até 15 min na B3/futuros) &amp; BCB</div>
         </div>

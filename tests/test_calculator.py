@@ -16,6 +16,7 @@ from src.calculator import (
     calculate_adaptive_sequence_study,
     calculate_atr_metrics,
     calculate_kaufman_er5,
+    calculate_next_scheduled_update,
     calculate_operational_clock,
     calculate_sector_strength,
     calculate_static_5y_backtest,
@@ -371,6 +372,21 @@ def test_operational_clock_dynamic_nyse_open():
     assert clock_hol["mercado_fechado"] is True
     assert clock_hol["motivo_fechamento"] == "Feriado Nacional"
     assert "22/04/2026" in clock_hol["proximo_pregao_str"]
+    assert clock_hol["proxima_atualizacao_str"] == "22/04/2026 às 08:00 BRT"
+
+
+def test_next_scheduled_update_windows():
+    brt = ZoneInfo("America/Sao_Paulo")
+    # Antes das 08h00 em dia útil -> hoje às 08:00
+    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 7, 35, tzinfo=brt))["texto_brt"] == "07/12/2026 às 08:00 BRT"
+    # Janela 5 min (08:00–10:55) -> 08:52 vai para 08:55
+    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 8, 52, tzinfo=brt))["texto_brt"] == "07/12/2026 às 08:55 BRT"
+    # Transição 10:56 -> 11:00
+    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 10, 56, tzinfo=brt))["texto_brt"] == "07/12/2026 às 11:00 BRT"
+    # Janela 15 min (11:00–17:45) -> 14:20 vai para 14:30
+    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 14, 20, tzinfo=brt))["texto_brt"] == "07/12/2026 às 14:30 BRT"
+    # Após 17:45 na sexta -> segunda às 08:00
+    assert calculate_next_scheduled_update(datetime(2026, 12, 4, 17, 50, tzinfo=brt))["texto_brt"] == "07/12/2026 às 08:00 BRT"
 
 
 def test_5d_statistical_matrices_and_static_5y_backtest():

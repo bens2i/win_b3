@@ -1142,6 +1142,56 @@ def next_brazilian_business_day(d: date) -> date:
     return cursor
 
 
+def calculate_next_scheduled_update(now_brt: datetime) -> dict[str, str]:
+    """Calcula data e horário exatos (BRT) da próxima atualização automática do GitHub Actions."""
+    brt_tz = _get_tz("America/Sao_Paulo", -3)
+    now_local = (
+        now_brt.astimezone(brt_tz) if now_brt.tzinfo else now_brt.replace(tzinfo=brt_tz)
+    )
+    today = now_local.date()
+
+    def _next_day_open(d: date) -> datetime:
+        nxt = next_brazilian_business_day(d)
+        return datetime.combine(nxt, dt_time(8, 0), tzinfo=brt_tz)
+
+    if not is_brazilian_business_day(today):
+        next_dt = _next_day_open(today)
+    else:
+        cur_hm = (now_local.hour, now_local.minute)
+        if cur_hm < (8, 0):
+            next_dt = datetime.combine(today, dt_time(8, 0), tzinfo=brt_tz)
+        elif cur_hm < (10, 55):
+            next_min = ((now_local.minute // 5) + 1) * 5
+            if next_min == 60:
+                next_dt = datetime.combine(
+                    today, dt_time(now_local.hour + 1, 0), tzinfo=brt_tz
+                )
+            else:
+                next_dt = datetime.combine(
+                    today, dt_time(now_local.hour, next_min), tzinfo=brt_tz
+                )
+        elif cur_hm < (11, 0):
+            next_dt = datetime.combine(today, dt_time(11, 0), tzinfo=brt_tz)
+        elif cur_hm < (17, 45):
+            next_min = ((now_local.minute // 15) + 1) * 15
+            if next_min == 60:
+                next_dt = datetime.combine(
+                    today, dt_time(now_local.hour + 1, 0), tzinfo=brt_tz
+                )
+            else:
+                next_dt = datetime.combine(
+                    today, dt_time(now_local.hour, next_min), tzinfo=brt_tz
+                )
+        else:
+            next_dt = _next_day_open(today)
+
+    return {
+        "iso": next_dt.strftime("%Y-%m-%d %H:%M"),
+        "texto_brt": next_dt.strftime("%d/%m/%Y às %H:%M BRT"),
+        "dia_semana": WEEKDAYS_PT[next_dt.weekday()],
+    }
+
+
 def calculate_operational_clock(now_brt: datetime) -> dict[str, Any]:
     """Calcula horários críticos do dia (incluindo FDS/feriado e abertura dinâmica da NYSE)."""
     brt_tz = _get_tz("America/Sao_Paulo", -3)
@@ -1200,6 +1250,8 @@ def calculate_operational_clock(now_brt: datetime) -> dict[str, Any]:
             }
         )
 
+    proxima_atualizacao = calculate_next_scheduled_update(now_local)
+
     return {
         "timestamp_brt_str": now_local.strftime("%Y-%m-%d %H:%M:%S"),
         "data_pregao": today.isoformat(),
@@ -1208,6 +1260,8 @@ def calculate_operational_clock(now_brt: datetime) -> dict[str, Any]:
         "mercado_fechado": mercado_fechado,
         "motivo_fechamento": motivo_fechamento,
         "proximo_pregao_str": proximo_pregao_str,
+        "proxima_atualizacao_str": proxima_atualizacao["texto_brt"],
+        "proxima_atualizacao_iso": proxima_atualizacao["iso"],
         "marcos": marcos,
     }
 
