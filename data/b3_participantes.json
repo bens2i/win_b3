@@ -1,104 +1,104 @@
 {
-  "data_referencia": "2026-12-04",
-  "data_anterior_oi": "2026-12-02",
+  "data_referencia": "2026-12-07",
+  "data_anterior_oi": "2026-12-04",
   "participantes": [
     {
       "participante": "Institucionais",
-      "compra_bi": 13.43,
-      "venda_bi": 14.42,
-      "saldo_mi": -988.1,
-      "part_media_pct": 11.7
+      "compra_bi": 19.06,
+      "venda_bi": 20.9,
+      "saldo_mi": -1836.3,
+      "part_media_pct": 11.62
     },
     {
       "participante": "Instituições Financeiras",
-      "compra_bi": 2.66,
-      "venda_bi": 1.17,
-      "saldo_mi": 1495.6,
-      "part_media_pct": 1.61
+      "compra_bi": 3.91,
+      "venda_bi": 1.55,
+      "saldo_mi": 2358.0,
+      "part_media_pct": 1.59
     },
     {
       "participante": "Investidor Estrangeiro",
-      "compra_bi": 34.25,
-      "venda_bi": 36.25,
-      "saldo_mi": -1997.7,
-      "part_media_pct": 29.62
+      "compra_bi": 49.93,
+      "venda_bi": 52.53,
+      "saldo_mi": -2606.1,
+      "part_media_pct": 29.81
     },
     {
       "participante": "Investidores Individuais",
-      "compra_bi": 8.48,
-      "venda_bi": 7.38,
-      "saldo_mi": 1100.8,
-      "part_media_pct": 6.66
+      "compra_bi": 12.02,
+      "venda_bi": 10.47,
+      "saldo_mi": 1551.2,
+      "part_media_pct": 6.54
     },
     {
       "participante": "Outros",
-      "compra_bi": 0.69,
-      "venda_bi": 0.3,
-      "saldo_mi": 389.4,
-      "part_media_pct": 0.41
+      "compra_bi": 1.0,
+      "venda_bi": 0.47,
+      "saldo_mi": 533.2,
+      "part_media_pct": 0.42
     }
   ],
   "triade_aberto": [
     {
       "id": "indice",
       "ativo": "Índice Futuro (IND + WIN)",
-      "contratos_eq_mini": 2374841,
-      "delta_contratos": 4142,
-      "delta_pct": 0.17,
-      "detalhe": "209.340 IND + 1.328.141 WIN",
-      "valor_bi_brl": 81.18
+      "contratos_eq_mini": 2421398,
+      "delta_contratos": 46557,
+      "delta_pct": 1.96,
+      "detalhe": "211.348 IND + 1.364.658 WIN",
+      "valor_bi_brl": 82.07
     },
     {
       "id": "dolar",
       "ativo": "Dólar Futuro (DOL + WDO)",
-      "contratos_eq_mini": 5016704,
-      "delta_contratos": 315568,
-      "delta_pct": 6.71,
-      "detalhe": "804.563 DOL + 993.889 WDO",
-      "valor_bi_brl": 286.89
+      "contratos_eq_mini": 5048473,
+      "delta_contratos": 31769,
+      "delta_pct": 0.63,
+      "detalhe": "802.581 DOL + 1.035.568 WDO",
+      "valor_bi_brl": 287.47
     },
     {
       "id": "di1",
       "ativo": "Juros Futuro (DI1)",
-      "contratos_eq_mini": 43588533,
-      "delta_contratos": 230425,
-      "delta_pct": 0.53,
+      "contratos_eq_mini": 43924291,
+      "delta_contratos": 335758,
+      "delta_pct": 0.77,
       "detalhe": "Todos os vencimentos DI1",
-      "valor_bi_brl": 3555.76
+      "valor_bi_brl": 3590.36
     }
   ],
   "win_oficial": {
     "contrato": "WINZ26",
-    "abertura": 171160.0,
-    "minima": 170285.0,
-    "maxima": 172635.0,
-    "fechamento": 170965.0,
-    "oscilacao_pct": -0.31,
-    "ajuste": 170810.0,
-    "ajuste_anterior": 171506.0,
-    "variacao_pts": -696.0
+    "abertura": 171020.0,
+    "minima": 168870.0,
+    "maxima": 172885.0,
+    "fechamento": 169540.0,
+    "oscilacao_pct": -0.74,
+    "ajuste": 169351.0,
+    "ajuste_anterior": 170810.0,
+    "variacao_pts": -1459.0
   },
   "di_futuros": [
     {
       "contrato": "DI1F27",
       "prazo": "Curto",
-      "taxa_fechamento_pct": 13.663,
-      "taxa_ajuste_pct": 13.664,
+      "taxa_fechamento_pct": 13.662,
+      "taxa_ajuste_pct": 13.661,
       "oscilacao_pct": -0.02
     },
     {
       "contrato": "DI1F28",
       "prazo": "Médio",
-      "taxa_fechamento_pct": 13.755,
-      "taxa_ajuste_pct": 13.765,
-      "oscilacao_pct": 0.54
+      "taxa_fechamento_pct": 13.715,
+      "taxa_ajuste_pct": 13.761,
+      "oscilacao_pct": -0.36
     },
     {
       "contrato": "DI1F30",
       "prazo": "Longo",
-      "taxa_fechamento_pct": 14.025,
-      "taxa_ajuste_pct": 14.071,
-      "oscilacao_pct": 0.45
+      "taxa_fechamento_pct": 14.02,
+      "taxa_ajuste_pct": 14.033,
+      "oscilacao_pct": -0.36
     }
   ]
 }
