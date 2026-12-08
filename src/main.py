@@ -48,8 +48,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger("monitor_macro_win")
 
-WINDOW_START_BRT = dt_time(8, 0)
-WINDOW_END_BRT = dt_time(17, 45)
+WINDOW_START_BRT = dt_time(7, 30)
+WINDOW_END_BRT = dt_time(18, 0)
 
 
 def is_within_operational_window(now_brt: datetime) -> bool:

@@ -292,18 +292,18 @@
         <li><strong>Volatilidade VIX (<code>^VIX</code>):</strong> volatilidade implícita das opções do S&amp;P 500 nos próximos 30 dias.</li>
         <li><strong>Petróleo Brent (<code>BZ=F</code>), Cobre Futuro (<code>HG=F</code>) e Rio Tinto (<code>RIO</code>):</strong> referências de energia e metais industriais ligadas a Petrobras e Vale (o Yahoo Finance não disponibiliza feed gratuito confiável do minério de ferro de Dalian/SGX, por isso usamos Cobre 24h e Rio Tinto como proxies líquidas de mineração).</li>
         <li><strong>Ouro Futuro (<code>GC=F</code>) e Bitcoin (<code>BTC-USD</code>):</strong> termômetros 24/7 de aversão a risco (Ouro como refúgio) e apetite global a risco (Bitcoin, com correlação histórica positiva com mercados emergentes).</li>
-        <li><strong>Dados Oficiais do BDI da B3 (<code>D-1</code>):</strong> o painel consulta diretamente a API pública do Boletim Diário da B3 (sem chave privada) para exibir o <strong>Fluxo por Tipo de Participante</strong> (Estrangeiro, Institucional, Bancos e Pessoa Física), os <strong>Contratos em Aberto</strong> consolidados da tríade <code>IND+WIN</code> (1 IND = 5 WIN), <code>DOL+WDO</code> (1 DOL = 5 WDO) e <code>DI1</code> (com variação <code>&Delta; vs D-2</code>), o <strong>Ajuste Oficial B3</strong> do contrato <code>WIN</code> vigente e a curva de <strong>Juros Futuro (<code>DI1</code>)</strong> nos vértices curto, médio e longo.</li>
+        <li><strong>Dados Oficiais do BDI da B3 (<code>D-1</code>):</strong> o painel consulta diretamente a API pública do Boletim Diário da B3 (sem chave privada) para exibir os <strong>Contratos em Aberto</strong> consolidados da tríade <code>IND+WIN</code> (1 IND = 5 WIN), <code>DOL+WDO</code> (1 DOL = 5 WDO) e <code>DI1</code> (com variação <code>&Delta; vs D-2</code>), o <strong>Ajuste Oficial B3</strong> do contrato <code>WIN</code> vigente e a curva de <strong>Juros Futuro (<code>DI1</code>)</strong> nos vértices curto, médio e longo.</li>
       </ul>
-      <h3>Confluência de Fluxo B3 (Regras no 1º Card da Zona 1)</h3>
+      <h3>Confluência B3 (Open Interest + DI1 no 1º Card da Zona 1)</h3>
       <p>
-        Acoplada ao card de <em>Expectativa de Abertura</em>, a <strong>Confluência de Fluxo B3</strong> cruza o Gap Teórico de hoje com o fluxo de participantes, a variação de contratos em aberto (<em>Open Interest</em>) e a curva de juros (<code>DI1</code>) de <code>D-1</code>:
+        Acoplada ao card de <em>Expectativa de Abertura</em>, a <strong>Confluência B3</strong> cruza o Gap Teórico de hoje com a variação de contratos em aberto (<em>Open Interest</em>) e a curva de juros (<code>DI1</code>) de <code>D-1</code>:
       </p>
       <ul>
         <li><strong>Leitura Preço &times; Open Interest (IND+WIN):</strong> Preço &uarr; + OI &uarr; (entrada de novas compras); Preço &uarr; + OI &darr; (cobertura de vendidos); Preço &darr; + OI &uarr; (entrada de novas vendas); Preço &darr; + OI &darr; (realização/desmonte de comprados).</li>
-        <li><strong>6 Cenários de Microestrutura:</strong> <em>Confluência Compradora</em>, <em>Confluência Vendedora</em>, <em>Risco de Short Squeeze</em> (vendidos de D-1 no contrapé com gap de alta forte), <em>Risco de Long Squeeze</em> (comprados de D-1 no contrapé com gap de baixa forte), <em>Distribuição Institucional / Peso em Repiques</em> (saída estrangeira forte absorvida por PF com juros pressionados) e <em>Fluxo Neutro</em>.</li>
+        <li><strong>6 Cenários de Microestrutura:</strong> <em>Confluência Compradora</em>, <em>Confluência Vendedora</em>, <em>Risco de Short Squeeze</em> (novas vendas de D-1 no contrapé com gap de alta forte), <em>Risco de Long Squeeze</em> (novas compras de D-1 no contrapé com gap de baixa forte), <em>Pressão de Juros &amp; Vendas em D-1</em> (DI1 subindo com novas vendas no índice) e <em>Posicionamento Neutro</em>.</li>
       </ul>
       <div class="callout">
-        <strong>Nota de rigor:</strong> diferentemente das matrizes de 10 anos do <code>^BVSP</code> e do backtest de 5 anos, as regras de Confluência de Fluxo B3 são <strong>heurísticas educacionais de microestrutura</strong> (pois o BDI público limita a janela de <code>SharesInvesVolum</code> a ~21 dias úteis). Elas não alteram o cálculo matemático do <code>WIN Teórico</code>.
+        <strong>Nota de rigor:</strong> diferentemente das matrizes de 10 anos do <code>^BVSP</code> e do backtest de 5 anos, as regras de Confluência B3 são <strong>heurísticas educacionais de microestrutura</strong>. Elas não alteram o cálculo matemático do <code>WIN Teórico</code>, cujo viés e intensidade se atualizam dinamicamente conforme os 9 ativos do modelo se movimentam.
       </div>
     </article>
 

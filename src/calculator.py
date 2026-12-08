@@ -451,23 +451,9 @@ def classify_flow_confluence(
     gap_teorico_pct: float,
     b3_oficial: dict[str, Any] | None,
 ) -> dict[str, Any] | None:
-    """Cruza Gap Teórico + Fluxo Players B3 + Δ Contratos em Aberto + Curva DI1."""
+    """Cruza Gap Teórico + Δ Contratos em Aberto (IND+WIN / DOL+WDO) + Curva DI1."""
     if not b3_oficial:
         return None
-
-    participantes = b3_oficial.get("participantes") or []
-    estrangeiro_mi = 0.0
-    institucional_mi = 0.0
-    pf_mi = 0.0
-    for p in participantes:
-        nome = str(p.get("participante") or "").lower()
-        saldo = float(p.get("saldo_mi") or 0.0)
-        if "estrangeiro" in nome:
-            estrangeiro_mi = saldo
-        elif "institucionais" in nome:
-            institucional_mi = saldo
-        elif "individuais" in nome:
-            pf_mi = saldo
 
     # Curva DI1 (usa vértice Médio se existir, senão média dos vértices)
     di_list = b3_oficial.get("di_futuros") or []
@@ -487,15 +473,21 @@ def classify_flow_confluence(
         di_osc_pct = 0.0
         di_label = "DI1 n/d"
 
-    # Leitura Preço × Open Interest em Índice Futuro (IND+WIN)
+    # Leitura Preço × Open Interest em Índice Futuro (IND+WIN) e Dólar (DOL+WDO)
     triade = b3_oficial.get("triade_aberto") or []
     idx_oi = next((t for t in triade if t.get("id") == "indice"), None)
     if idx_oi is None and triade:
         idx_oi = triade[0]
+    dol_oi = next((t for t in triade if t.get("id") == "dolar"), None)
 
     oi_delta_pct: float | None = (
         float(idx_oi["delta_pct"])
         if (idx_oi and idx_oi.get("delta_pct") is not None)
+        else None
+    )
+    dol_oi_delta_pct: float | None = (
+        float(dol_oi["delta_pct"])
+        if (dol_oi and dol_oi.get("delta_pct") is not None)
         else None
     )
     win_of = b3_oficial.get("win_oficial") or {}
@@ -506,77 +498,71 @@ def classify_flow_confluence(
     )
 
     leitura_oi = "Variação de contratos em aberto indisponível"
-    oi_subiu = oi_delta_pct is not None and oi_delta_pct > 0.0
+    novas_vendas = False
+    novas_compras = False
     if oi_delta_pct is not None and win_osc_d1 is not None:
         if win_osc_d1 >= 0 and oi_delta_pct > 0:
+            novas_compras = True
             leitura_oi = f"Alta + OI {oi_delta_pct:+.2f}%: entrada de novas compras"
         elif win_osc_d1 >= 0 and oi_delta_pct <= 0:
             leitura_oi = f"Alta + OI {oi_delta_pct:+.2f}%: cobertura de vendidos (fôlego curto)"
         elif win_osc_d1 < 0 and oi_delta_pct > 0:
+            novas_vendas = True
             leitura_oi = f"Queda + OI {oi_delta_pct:+.2f}%: entrada de novas vendas"
         else:
             leitura_oi = f"Queda + OI {oi_delta_pct:+.2f}%: realização / desmonte de comprados"
 
-    # Classificação nos 6 cenários de microestrutura (em ordem de prioridade)
-    if (
-        (estrangeiro_mi <= -500.0 or (estrangeiro_mi + institucional_mi) <= -800.0)
-        and oi_subiu
-        and gap_teorico_pct >= 0.50
-    ):
+    # Classificação nos cenários de microestrutura (em ordem de prioridade)
+    if novas_vendas and gap_teorico_pct >= 0.50:
         cenario = "RISCO DE SHORT SQUEEZE"
         cor = "warn"
         nota = (
-            "Fluxo institucional/estrangeiro vendeu forte em D-1 com aumento de contratos em aberto, "
+            "Houve entrada de novas vendas em D-1 (queda com aumento de contratos em aberto no índice), "
             "mas o externo aponta gap de alta forte hoje — vendidos no contrapé podem acelerar recompras na abertura."
         )
-    elif estrangeiro_mi >= 500.0 and oi_subiu and gap_teorico_pct <= -0.50:
+    elif novas_compras and gap_teorico_pct <= -0.50:
         cenario = "RISCO DE LONG SQUEEZE"
         cor = "warn"
         nota = (
-            "Estrangeiros montaram compras relevantes em D-1 com aumento de contratos em aberto, "
+            "Houve entrada de novas compras em D-1 (alta com aumento de contratos em aberto no índice), "
             "mas o externo abre em queda forte hoje — risco de desmonte rápido de comprados ou defesa agressiva na mínima anterior."
         )
-    elif estrangeiro_mi >= 500.0 and di_osc_pct <= 0.15 and gap_teorico_pct >= 0.25:
+    elif novas_compras and di_osc_pct <= 0.15 and gap_teorico_pct >= 0.25:
         cenario = "CONFLUÊNCIA COMPRADORA"
         cor = "bull"
         nota = (
-            "Entrada de capital estrangeiro em D-1, curva de juros (DI1) controlada e externo positivo hoje — "
+            "Entrada de novas compras em D-1, curva de juros (DI1) controlada e externo positivo hoje — "
             "alinhamento favorável à sustentação compradora após a abertura."
         )
-    elif estrangeiro_mi <= -500.0 and di_osc_pct >= 0.10 and gap_teorico_pct <= -0.25:
+    elif novas_vendas and di_osc_pct >= 0.10 and gap_teorico_pct <= -0.25:
         cenario = "CONFLUÊNCIA VENDEDORA"
         cor = "bear"
         nota = (
-            "Saída estrangeira em D-1 combinada com abertura na curva de juros (DI1) e externo negativo hoje — "
+            "Entrada de novas vendas em D-1 combinada com abertura na curva de juros (DI1) e externo negativo hoje — "
             "ambiente de pressão vendedora persistente e risco de perda de mínimas."
         )
-    elif estrangeiro_mi <= -1000.0 and pf_mi >= 500.0 and di_osc_pct > 0.0:
-        cenario = "DISTRIBUIÇÃO INSTITUCIONAL / PESO EM REPIQUES"
+    elif novas_vendas and di_osc_pct >= 0.30:
+        cenario = "PRESSÃO DE JUROS & VENDAS EM D-1"
         cor = "bear"
         nota = (
-            "Forte saída estrangeira absorvida por Pessoa Física em D-1 com juros (DI1) pressionados — "
+            "Juros futuros (DI1) abriram taxa em D-1 junto com entrada de novas vendas no índice futuro — "
             "tende a gerar resistência em repiques enquanto a curva de juros ou o externo não virarem."
         )
     else:
-        cenario = "FLUXO NEUTRO / SEM CONFLUÊNCIA DOMINANTE"
+        cenario = "POSICIONAMENTO NEUTRO / SEM CONFLUÊNCIA DOMINANTE"
         cor = "neutral"
         nota = (
-            "Fluxo de participantes e juros de D-1 sem alinhamento extremo com o gap de hoje — "
+            "Contratos em aberto e curva de juros de D-1 sem alinhamento extremo com o gap de hoje — "
             "prevalece a leitura direta do Gap Teórico e do Regime Intraday."
         )
 
-    def _fmt_brl_mi(val_mi: float) -> str:
-        if abs(val_mi) >= 1000.0:
-            return f"{val_mi / 1000.0:+.2f} bi".replace(".", ",")
-        return f"{val_mi:+.0f} mi"
-
-    fatores = [
-        f"Estrangeiro: R$ {_fmt_brl_mi(estrangeiro_mi)}",
-        f"PF: R$ {_fmt_brl_mi(pf_mi)}",
-        di_label.replace(".", ","),
-    ]
+    fatores = [di_label.replace(".", ",")]
     if oi_delta_pct is not None:
         fatores.append(f"Δ OI Índice: {oi_delta_pct:+.2f}%".replace(".", ","))
+    if dol_oi_delta_pct is not None:
+        fatores.append(f"Δ OI Dólar: {dol_oi_delta_pct:+.2f}%".replace(".", ","))
+    if win_of.get("ajuste") is not None:
+        fatores.append(f"Ajuste {win_of.get('contrato', 'WIN')}: {win_of['ajuste']:,.0f}".replace(",", "."))
 
     return {
         "cenario": cenario,
@@ -1150,38 +1136,29 @@ def calculate_next_scheduled_update(now_brt: datetime) -> dict[str, str]:
     )
     today = now_local.date()
 
+    # Horários exatos agendados no workflow (fora de :00 para reduzir atraso na fila do GitHub)
+    daily_slots: list[tuple[int, int]] = []
+    for h in (8, 9, 10):
+        for m in (3, 18, 33, 48):
+            daily_slots.append((h, m))
+        if h == 8:
+            daily_slots.append((8, 53))
+    for h in range(11, 18):
+        for m in (7, 27, 47):
+            daily_slots.append((h, m))
+    daily_slots.sort()
+
     def _next_day_open(d: date) -> datetime:
         nxt = next_brazilian_business_day(d)
-        return datetime.combine(nxt, dt_time(8, 0), tzinfo=brt_tz)
+        return datetime.combine(nxt, dt_time(8, 3), tzinfo=brt_tz)
 
     if not is_brazilian_business_day(today):
         next_dt = _next_day_open(today)
     else:
         cur_hm = (now_local.hour, now_local.minute)
-        if cur_hm < (8, 0):
-            next_dt = datetime.combine(today, dt_time(8, 0), tzinfo=brt_tz)
-        elif cur_hm < (10, 55):
-            next_min = ((now_local.minute // 5) + 1) * 5
-            if next_min == 60:
-                next_dt = datetime.combine(
-                    today, dt_time(now_local.hour + 1, 0), tzinfo=brt_tz
-                )
-            else:
-                next_dt = datetime.combine(
-                    today, dt_time(now_local.hour, next_min), tzinfo=brt_tz
-                )
-        elif cur_hm < (11, 0):
-            next_dt = datetime.combine(today, dt_time(11, 0), tzinfo=brt_tz)
-        elif cur_hm < (17, 45):
-            next_min = ((now_local.minute // 15) + 1) * 15
-            if next_min == 60:
-                next_dt = datetime.combine(
-                    today, dt_time(now_local.hour + 1, 0), tzinfo=brt_tz
-                )
-            else:
-                next_dt = datetime.combine(
-                    today, dt_time(now_local.hour, next_min), tzinfo=brt_tz
-                )
+        found = next((slot for slot in daily_slots if slot > cur_hm), None)
+        if found is not None:
+            next_dt = datetime.combine(today, dt_time(found[0], found[1]), tzinfo=brt_tz)
         else:
             next_dt = _next_day_open(today)
 
@@ -1254,6 +1231,8 @@ def calculate_operational_clock(now_brt: datetime) -> dict[str, Any]:
 
     return {
         "timestamp_brt_str": now_local.strftime("%Y-%m-%d %H:%M:%S"),
+        "timestamp_brt_curto": now_local.strftime("%d/%m às %H:%M BRT"),
+        "timestamp_iso_tz": now_local.isoformat(timespec="seconds"),
         "data_pregao": today.isoformat(),
         "hora_brt_str": now_local.strftime("%H:%M:%S"),
         "nyse_abertura_brt": ny_open_brt.strftime("%H:%M"),
@@ -1608,8 +1587,9 @@ def calculate_accuracy_audit(
             except ValueError:
                 pass
 
-        # Captura o snapshot mais recente da janela crítica 08:50:00–08:59:59
-        if "08:50:00" <= hora_p <= "08:59:59":
+        # Captura o snapshot mais recente da janela pré-abertura (07:30:00–08:59:59)
+        # Assim tolera atrasos de fila do GitHub Actions e sempre prioriza o mais perto das 09h00
+        if "07:30:00" <= hora_p <= "08:59:59":
             try:
                 ibov_fech = float(row["ibov_fechamento"])
                 ibov_var_pct = float(row["ibov_teorico_var_pct"])

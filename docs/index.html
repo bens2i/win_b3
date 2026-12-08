@@ -503,9 +503,12 @@
       </div>
       <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
         <div class="meta-clock">
-          <div>Última atualização (BRT): <strong>2026-12-08 08:49:44</strong></div>
-          <div>Próxima atualização prevista: <strong style="color: var(--info);">08/12/2026 às 08:50 BRT</strong></div>
-          <div>Relógio local: <strong id="live-brt-clock">--:--:--</strong> &bull; Auto-refresh em <span id="refresh-countdown">300s</span></div>
+          <div>
+            Última atualização (BRT): <strong>2026-12-08 08:53:00</strong>
+            <span id="freshness-badge" class="badge badge-neutral" style="margin-left: 6px; vertical-align: middle;">calculando...</span>
+          </div>
+          <div>Próxima atualização prevista: <strong style="color: var(--info);">08/12/2026 às 09:03 BRT</strong> <span style="font-size: 0.74rem;">(sujeita à fila do GitHub)</span></div>
+          <div>Relógio local: <strong id="live-brt-clock">--:--:--</strong> &bull; Recarrega página em <span id="refresh-countdown">300s</span></div>
           <div style="font-size: 0.74rem; margin-top: 2px;">Cotações Yahoo Finance (atraso de até 15 min na B3/futuros) &amp; BCB</div>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -537,12 +540,15 @@
           <div class="kpi-sub" style="margin-top: 4px;">
             Movimento dentro da faixa de ruído; baixa convicção direcional isolada.
           </div>
+          <div class="kpi-sub" style="margin-top: 4px; color: #94a3b8; font-size: 0.78rem;">
+            O viés, a intensidade e o WIN Teórico são atualizados dinamicamente a cada execução conforme a movimentação dos 9 ativos que compõem o modelo (ADRs, EWZ, S&amp;P 500, Europa, Ásia e USD/BRL), podendo mudar ao longo da pré-abertura e do pregão.
+          </div>
         </div>
         <div style="text-align: right; font-size: 0.84rem; color: var(--text-muted);">
           <div>
-            Gap: <strong class="pos">+381 pts (+0,22%)</strong>
+            Gap: <strong class="pos">+372 pts (+0,22%)</strong>
             
-              &bull; <strong>10,1%</strong> do ATR₁₄
+              &bull; <strong>9,8%</strong> do ATR₁₄
             
           </div>
           
@@ -557,24 +563,24 @@
         
           <div class="confluence-box">
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-              <span class="card-label" style="margin: 0;">Confluência de Fluxo B3 (D-1):</span>
-              <span class="badge badge-neutral">FLUXO NEUTRO / SEM CONFLUÊNCIA DOMINANTE</span>
+              <span class="card-label" style="margin: 0;">Confluência B3 (Open Interest + DI1 de D-1):</span>
+              <span class="badge badge-neutral">POSICIONAMENTO NEUTRO / SEM CONFLUÊNCIA DOMINANTE</span>
               <span style="font-size: 0.78rem; color: var(--text-muted);">Queda + OI +1.96%: entrada de novas vendas</span>
             </div>
             <div style="font-size: 0.84rem; color: #cbd5e1;">
-              Fluxo de participantes e juros de D-1 sem alinhamento extremo com o gap de hoje — prevalece a leitura direta do Gap Teórico e do Regime Intraday.
+              Contratos em aberto e curva de juros de D-1 sem alinhamento extremo com o gap de hoje — prevalece a leitura direta do Gap Teórico e do Regime Intraday.
             </div>
             <div class="factor-pills">
-              
-                <span class="factor-pill">Estrangeiro: R$ -2,61 bi</span>
-              
-                <span class="factor-pill">PF: R$ +1,55 bi</span>
               
                 <span class="factor-pill">DI1F28 -0,36%</span>
               
                 <span class="factor-pill">Δ OI Índice: +1,96%</span>
               
-              <span class="factor-pill" style="color: var(--text-muted);">Heurística de fluxo (Ref. BDI 2026-12-07)</span>
+                <span class="factor-pill">Δ OI Dólar: +0,63%</span>
+              
+                <span class="factor-pill">Ajuste WINZ26: 169.351</span>
+              
+              <span class="factor-pill" style="color: var(--text-muted);">Heurística de microestrutura (Ref. BDI 2026-12-07)</span>
             </div>
           </div>
         
@@ -582,18 +588,21 @@
 
       <div class="grid-4">
         <div class="card">
-          <div class="card-label">WIN Abertura Teórica (WINZ26)</div>
-          <div class="kpi-value">169.767 pts</div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <div class="card-label">WIN Abertura Teórica (WINZ26)</div>
+            <span class="badge badge-pre" title="Horário do último recálculo do WIN Teórico">08/12 às 08:53 BRT</span>
+          </div>
+          <div class="kpi-value">169.758 pts</div>
           <div class="kpi-sub">
-            IBOV Teórico: <strong>169.247</strong> (+0,22%)<br>
-            Ref. Fechamento IBOV: 168.867 pts
+            IBOV Teórico: <strong>169.238</strong> (+0,22%)<br>
+            Ref. Fechamento IBOV: 168.867 pts &bull; <span id="win-age-inline">recém-atualizado</span>
           </div>
         </div>
 
         <div class="card">
           <div class="card-label">Gap Teórico Esperado</div>
           <div class="kpi-value pos">
-            +381 pts
+            +372 pts
           </div>
           <div class="kpi-sub">
             Variação sobre WIN Ref.: <strong class="pos">+0,22%</strong><br>
@@ -633,8 +642,8 @@
           
           
             <span class="regime-reason">
-              ^VIX: <strong>22,28</strong>
-              (<span class="neg">-4,21%</span>)
+              ^VIX: <strong>22,19</strong>
+              (<span class="neg">-4,60%</span>)
             </span>
           
         </div>
@@ -657,7 +666,7 @@
                   <div class="milestone-time">09:00 BRT</div>
                 </div>
                 <div class="milestone-status pos">
-                  em 10 min
+                  em 6 min
                 </div>
               </div>
             
@@ -667,7 +676,7 @@
                   <div class="milestone-time">09:30 BRT</div>
                 </div>
                 <div class="milestone-status pos">
-                  em 40 min
+                  em 36 min
                 </div>
               </div>
             
@@ -677,7 +686,7 @@
                   <div class="milestone-time">10:00 BRT</div>
                 </div>
                 <div class="milestone-status pos">
-                  em 1h 10m
+                  em 1h 06m
                 </div>
               </div>
             
@@ -687,7 +696,7 @@
                   <div class="milestone-time">11:30 BRT</div>
                 </div>
                 <div class="milestone-status pos">
-                  em 2h 40m
+                  em 2h 36m
                 </div>
               </div>
             
@@ -815,9 +824,9 @@
           
           <div class="card">
             <div class="card-label">Força Setorial — Commodities (Peso 22%)</div>
-            <div class="kpi-value neg">-0,05%</div>
+            <div class="kpi-value pos">+0,22%</div>
             <div class="kpi-sub">
-              Impacto no WIN: <strong class="neg">-19 pts</strong><br>
+              Impacto no WIN: <strong class="pos">+80 pts</strong><br>
               Composição: VALE, PBR
             </div>
           </div>
@@ -835,9 +844,9 @@
           
           <div class="card">
             <div class="card-label">Força Setorial — Externo (Peso 57%)</div>
-            <div class="kpi-value pos">+0,28%</div>
+            <div class="kpi-value pos">+0,17%</div>
             <div class="kpi-sub">
-              Impacto no WIN: <strong class="pos">+269 pts</strong><br>
+              Impacto no WIN: <strong class="pos">+161 pts</strong><br>
               Composição: EWZ, ES=F, ^STOXX50E, ^HSI
             </div>
           </div>
@@ -868,16 +877,18 @@
                   <td>
                     <strong>Vale ADR</strong>
                     
+                      <span class="badge badge-pre">PRE</span>
+                    
                     <span class="ticker-sub">VALE</span>
                   </td>
                   <td>Commodities</td>
                   <td>12%</td>
-                  <td>10,22</td>
-                  <td class="neg">-0,10%</td>
-                  <td class="neg"><strong>-0,53%</strong></td>
+                  <td>10,26</td>
+                  <td class="pos">+0,39%</td>
+                  <td class="neg"><strong>-0,04%</strong></td>
                   <td>10,37 / 10,10</td>
-                  <td>10,30 / 10,13</td>
-                  <td class="neg"><strong>-108 pts</strong></td>
+                  <td>10,37 / 10,10</td>
+                  <td class="neg"><strong>-9 pts</strong></td>
                 </tr>
               
                 <tr>
@@ -960,12 +971,12 @@
                   </td>
                   <td>Externo</td>
                   <td>22%</td>
-                  <td>31,16</td>
-                  <td class="pos">+0,48%</td>
-                  <td class="pos"><strong>+0,05%</strong></td>
+                  <td>31,07</td>
+                  <td class="pos">+0,19%</td>
+                  <td class="neg"><strong>-0,24%</strong></td>
                   <td>31,82 / 30,86</td>
                   <td>31,83 / 30,87</td>
-                  <td class="pos"><strong>+18 pts</strong></td>
+                  <td class="neg"><strong>-89 pts</strong></td>
                 </tr>
               
                 <tr>
@@ -976,12 +987,12 @@
                   </td>
                   <td>Externo</td>
                   <td>25%</td>
-                  <td>7.262,00</td>
-                  <td class="pos">+0,43%</td>
-                  <td class="pos"><strong>+0,34%</strong></td>
+                  <td>7.261,25</td>
+                  <td class="pos">+0,41%</td>
+                  <td class="pos"><strong>+0,33%</strong></td>
                   <td>7.273,25 / 7.212,25</td>
                   <td>7.331,00 / 7.209,50</td>
-                  <td class="pos"><strong>+144 pts</strong></td>
+                  <td class="pos"><strong>+141 pts</strong></td>
                 </tr>
               
                 <tr>
@@ -992,12 +1003,12 @@
                   </td>
                   <td>Externo</td>
                   <td>6%</td>
-                  <td>6.217,38</td>
-                  <td class="pos">+0,47%</td>
-                  <td class="pos"><strong>+0,37%</strong></td>
+                  <td>6.219,84</td>
+                  <td class="pos">+0,51%</td>
+                  <td class="pos"><strong>+0,41%</strong></td>
                   <td>6.246,34 / 6.211,57</td>
                   <td>6.217,90 / 6.179,84</td>
-                  <td class="pos"><strong>+38 pts</strong></td>
+                  <td class="pos"><strong>+41 pts</strong></td>
                 </tr>
               
                 <tr>
@@ -1021,10 +1032,10 @@
               <tr>
                 <td colspan="2">Total Ponderado (Soma dos Impactos)</td>
                 <td>100%</td>
-                <td colspan="2">IBOV Teórico: 169.247</td>
+                <td colspan="2">IBOV Teórico: 169.238</td>
                 <td class="pos">+0,22%</td>
                 <td colspan="2">Basis: +519 pts</td>
-                <td class="pos">+381 pts</td>
+                <td class="pos">+372 pts</td>
               </tr>
             </tfoot>
           </table>
@@ -1054,8 +1065,8 @@
                       <span class="ticker-sub">NQ=F &bull; Externo</span>
                     </td>
                     
-                      <td>26.679,25</td>
-                      <td class="pos"><strong>+0,71%</strong></td>
+                      <td>26.675,50</td>
+                      <td class="pos"><strong>+0,70%</strong></td>
                       <td>26.741,50 / 26.411,75</td>
                       <td>27.120,00 / 26.373,50</td>
                     
@@ -1067,9 +1078,9 @@
                       <span class="ticker-sub">DX-Y.NYB &bull; Moedas</span>
                     </td>
                     
-                      <td>104,83</td>
-                      <td class="pos"><strong>+0,18%</strong></td>
-                      <td>104,85 / 104,61</td>
+                      <td>104,85</td>
+                      <td class="pos"><strong>+0,20%</strong></td>
+                      <td>104,86 / 104,61</td>
                       <td>105,06 / 104,56</td>
                     
                   </tr>
@@ -1080,8 +1091,8 @@
                       <span class="ticker-sub">^VIX &bull; Risco</span>
                     </td>
                     
-                      <td>22,28</td>
-                      <td class="neg"><strong>-4,21%</strong></td>
+                      <td>22,19</td>
+                      <td class="neg"><strong>-4,60%</strong></td>
                       <td>22,60 / 21,87</td>
                       <td>24,71 / 21,33</td>
                     
@@ -1093,8 +1104,8 @@
                       <span class="ticker-sub">BZ=F &bull; Commodities</span>
                     </td>
                     
-                      <td>90,68</td>
-                      <td class="pos"><strong>+0,88%</strong></td>
+                      <td>90,72</td>
+                      <td class="pos"><strong>+0,92%</strong></td>
                       <td>90,83 / 89,16</td>
                       <td>93,48 / 89,43</td>
                     
@@ -1107,7 +1118,7 @@
                     </td>
                     
                       <td>5,61</td>
-                      <td class="pos"><strong>+1,18%</strong></td>
+                      <td class="pos"><strong>+1,20%</strong></td>
                       <td>5,66 / 5,56</td>
                       <td>5,49 / 5,47</td>
                     
@@ -1132,8 +1143,8 @@
                       <span class="ticker-sub">GC=F &bull; Metais</span>
                     </td>
                     
-                      <td>3.804,70</td>
-                      <td class="pos"><strong>+0,53%</strong></td>
+                      <td>3.806,10</td>
+                      <td class="pos"><strong>+0,56%</strong></td>
                       <td>3.820,90 / 3.786,60</td>
                       <td>3.847,80 / 3.771,60</td>
                     
@@ -1145,8 +1156,8 @@
                       <span class="ticker-sub">BTC-USD &bull; Cripto</span>
                     </td>
                     
-                      <td>47.839,73</td>
-                      <td class="pos"><strong>+0,92%</strong></td>
+                      <td>47.848,05</td>
+                      <td class="pos"><strong>+0,94%</strong></td>
                       <td>47.939,36 / 46.555,21</td>
                       <td>48.720,71 / 45.854,12</td>
                     
@@ -1213,78 +1224,12 @@
         </div>
       </div>
 
-      <!-- Fluxo B3, Contratos em Aberto & DI Futuro (Oficial BDI B3) -->
+      <!-- Contratos em Aberto (Tríade B3) & DI Futuro (Oficial BDI B3) -->
       
         <div class="grid-2" style="margin-top: 14px;">
           <div class="card">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <div class="card-label">Fluxo por Tipo de Participante — Oficial B3 (BDI)</div>
-              <span class="badge badge-neutral">Ref. 2026-12-07</span>
-            </div>
-            <div class="table-wrap">
-              <table style="min-width: 480px;">
-                <thead>
-                  <tr>
-                    <th>Participante</th>
-                    <th>Compra (R$ bi)</th>
-                    <th>Venda (R$ bi)</th>
-                    <th>Part. %</th>
-                    <th>Saldo Líq. (R$ mi)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  
-                    <tr>
-                      <td><strong>Institucionais</strong></td>
-                      <td>19,06</td>
-                      <td>20,90</td>
-                      <td>11,6%</td>
-                      <td class="neg"><strong>-1.836,3</strong></td>
-                    </tr>
-                  
-                    <tr>
-                      <td><strong>Instituições Financeiras</strong></td>
-                      <td>3,91</td>
-                      <td>1,55</td>
-                      <td>1,6%</td>
-                      <td class="pos"><strong>+2.358,0</strong></td>
-                    </tr>
-                  
-                    <tr>
-                      <td><strong>Investidor Estrangeiro</strong></td>
-                      <td>49,93</td>
-                      <td>52,53</td>
-                      <td>29,8%</td>
-                      <td class="neg"><strong>-2.606,1</strong></td>
-                    </tr>
-                  
-                    <tr>
-                      <td><strong>Investidores Individuais</strong></td>
-                      <td>12,02</td>
-                      <td>10,47</td>
-                      <td>6,5%</td>
-                      <td class="pos"><strong>+1.551,2</strong></td>
-                    </tr>
-                  
-                    <tr>
-                      <td><strong>Outros</strong></td>
-                      <td>1,00</td>
-                      <td>0,47</td>
-                      <td>0,4%</td>
-                      <td class="pos"><strong>+533,2</strong></td>
-                    </tr>
-                  
-                </tbody>
-              </table>
-            </div>
-            <div class="kpi-sub" style="margin-top: 8px;">
-              Fonte: BDI Oficial B3 (<code>SharesInvesVolum</code> — mercado à vista). Desde 07/04/2025 a B3 descontinuou a abertura gratuita de derivativos por participante.
-            </div>
-          </div>
-
-          <div class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <div class="card-label">Contratos em Aberto (Tríade B3) &amp; Curva DI Futuro (DI1)</div>
+              <div class="card-label">Contratos em Aberto — Tríade de Derivativos B3 (Oficial BDI)</div>
               <span class="badge badge-neutral">Ref. 2026-12-07</span>
             </div>
             <div class="table-wrap">
@@ -1347,35 +1292,46 @@
                 </tbody>
               </table>
             </div>
+            <div class="kpi-sub" style="margin-top: 8px;">
+              Fonte: BDI Oficial B3 (<code>AnalyticalFramework2</code> — 1 IND = 5 WIN; 1 DOL = 5 WDO).
+            </div>
+          </div>
 
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <div class="card-label">Juros Futuro — Curva DI1 (Ajuste Oficial B3)</div>
+              <span class="badge badge-neutral">Ref. 2026-12-07</span>
+            </div>
             
-              <div class="card-label" style="margin-top: 14px;">Juros Futuro — Curva DI1 (Ajuste Oficial B3)</div>
-              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px;">
+              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px;">
                 
-                  <div class="prob-box" style="padding: 8px;">
+                  <div class="prob-box" style="padding: 12px 10px;">
                     <div class="lbl">DI1F27 (Curto)</div>
-                    <div class="val" style="font-size: 1.05rem;">13,66%</div>
-                    <div class="kpi-sub neg" style="margin-top: 2px; font-size: 0.74rem;">
-                      -0,02% (Fech. 13,66%)
+                    <div class="val" style="font-size: 1.25rem;">13,66%</div>
+                    <div class="kpi-sub neg" style="margin-top: 4px; font-size: 0.78rem;">
+                      -0,02%<br>Fech. 13,66%
                     </div>
                   </div>
                 
-                  <div class="prob-box" style="padding: 8px;">
+                  <div class="prob-box" style="padding: 12px 10px;">
                     <div class="lbl">DI1F28 (Médio)</div>
-                    <div class="val" style="font-size: 1.05rem;">13,76%</div>
-                    <div class="kpi-sub neg" style="margin-top: 2px; font-size: 0.74rem;">
-                      -0,36% (Fech. 13,71%)
+                    <div class="val" style="font-size: 1.25rem;">13,76%</div>
+                    <div class="kpi-sub neg" style="margin-top: 4px; font-size: 0.78rem;">
+                      -0,36%<br>Fech. 13,71%
                     </div>
                   </div>
                 
-                  <div class="prob-box" style="padding: 8px;">
+                  <div class="prob-box" style="padding: 12px 10px;">
                     <div class="lbl">DI1F30 (Longo)</div>
-                    <div class="val" style="font-size: 1.05rem;">14,03%</div>
-                    <div class="kpi-sub neg" style="margin-top: 2px; font-size: 0.74rem;">
-                      -0,36% (Fech. 14,02%)
+                    <div class="val" style="font-size: 1.25rem;">14,03%</div>
+                    <div class="kpi-sub neg" style="margin-top: 4px; font-size: 0.78rem;">
+                      -0,36%<br>Fech. 14,02%
                     </div>
                   </div>
                 
+              </div>
+              <div class="kpi-sub" style="margin-top: 12px;">
+                Abertura da curva de juros (DI1 subindo) tende a pressionar Bancos, Varejo e Utilities; fechamento da curva (DI1 caindo) tende a aliviar o Ibovespa. Fonte: BDI Oficial B3 (<code>ConsolidatedTradesDerivatives</code>).
               </div>
             
           </div>
@@ -1406,10 +1362,47 @@
           </div>
         
 
-        <div class="card-label" style="margin-bottom: 8px;">Auditoria Diária AO VIVO (Últimos 5 Pregões — Janela 08h50–08h59 BRT vs. ^BVSP)</div>
+        <div class="card-label" style="margin-bottom: 8px;">Auditoria Diária AO VIVO (Últimos 5 Pregões — Último Snapshot Pré-Abertura 07h30–08h59 BRT vs. ^BVSP)</div>
         
-          <div class="cal-empty">
-            Ainda não há pregões completos registrados ao vivo na janela <strong>08h50–08h59 BRT</strong> + abertura real pós-10h15 BRT em <code>data/snapshots.csv</code>. A tabela será preenchida automaticamente dia a dia a partir do próximo pregão útil.
+          <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 10px; font-size: 0.88rem;">
+            <div>Pregões auditados ao vivo: <strong>1</strong></div>
+            <div>Erro Médio Absoluto (MAE): <strong>25 pts</strong></div>
+            <div>Acerto Direcional: <strong>100,0%</strong></div>
+          </div>
+          <div class="table-wrap">
+            <table style="min-width: 620px;">
+              <thead>
+                <tr>
+                  <th>Pregão</th>
+                  <th>Snapshot</th>
+                  <th>IBOV Teórico (Pré-Abertura)</th>
+                  <th>IBOV Abertura Real</th>
+                  <th>Erro (Pts)</th>
+                  <th>Erro (%)</th>
+                  <th>Direção</th>
+                </tr>
+              </thead>
+              <tbody>
+                
+                  <tr>
+                    <td><strong>2026-12-07</strong></td>
+                    <td>08:46:17</td>
+                    <td>170.360</td>
+                    <td>170.335</td>
+                    <td class="pos">+25 pts</td>
+                    <td>+0,015%</td>
+                    <td>
+                      
+                        <span class="badge badge-bull">Acertou</span>
+                      
+                    </td>
+                  </tr>
+                
+              </tbody>
+            </table>
+          </div>
+          <div class="kpi-sub" style="margin-top: 10px;">
+            <strong>Nota sobre a referência:</strong> A auditoria compara o <strong>IBOV Teórico</strong> projetado às 08h50–08h59 BRT contra a abertura real do índice à vista (<code>^BVSP</code>, ativo-objeto do WIN), pois o Yahoo Finance não disponibiliza cotações gratuitas dos contratos futuros <code>WIN</code>.
           </div>
         
       </div>
@@ -1443,19 +1436,46 @@
     (function () {
       var refreshSec = 300;
       var remaining = refreshSec;
+      var updatedAtIso = "2026-12-08T08:53:00-03:00";
+      var updatedAtMs = Date.parse(updatedAtIso);
       var clockEl = document.getElementById("live-brt-clock");
       var countdownEl = document.getElementById("refresh-countdown");
+      var freshnessEl = document.getElementById("freshness-badge");
+      var winAgeEl = document.getElementById("win-age-inline");
+
+      function updateFreshness(now) {
+        if (!updatedAtMs || isNaN(updatedAtMs)) return;
+        var diffMin = Math.max(0, Math.floor((now.getTime() - updatedAtMs) / 60000));
+        var label;
+        if (diffMin < 1) {
+          label = "agora mesmo";
+        } else if (diffMin < 60) {
+          label = "há " + diffMin + " min";
+        } else {
+          var hrs = Math.floor(diffMin / 60);
+          var remM = diffMin % 60;
+          label = "há " + hrs + "h " + String(remM).padStart(2, "0") + "m";
+        }
+        if (freshnessEl) {
+          freshnessEl.textContent = label;
+          freshnessEl.className = "badge " + (diffMin <= 20 ? "badge-bull" : (diffMin <= 65 ? "badge-warn" : "badge-neutral"));
+        }
+        if (winAgeEl) {
+          winAgeEl.textContent = "calculado " + label;
+        }
+      }
 
       function updateClock() {
+        var now = new Date();
         try {
-          var now = new Date();
           clockEl.textContent = now.toLocaleTimeString("pt-BR", {
             timeZone: "America/Sao_Paulo",
             hour12: false
           });
         } catch (e) {
-          clockEl.textContent = new Date().toTimeString().slice(0, 8);
+          clockEl.textContent = now.toTimeString().slice(0, 8);
         }
+        updateFreshness(now);
         if (remaining > 0) {
           remaining -= 1;
         }

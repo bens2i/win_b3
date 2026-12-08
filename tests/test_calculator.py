@@ -372,21 +372,21 @@ def test_operational_clock_dynamic_nyse_open():
     assert clock_hol["mercado_fechado"] is True
     assert clock_hol["motivo_fechamento"] == "Feriado Nacional"
     assert "22/04/2026" in clock_hol["proximo_pregao_str"]
-    assert clock_hol["proxima_atualizacao_str"] == "22/04/2026 às 08:00 BRT"
+    assert clock_hol["proxima_atualizacao_str"] == "22/04/2026 às 08:03 BRT"
 
 
 def test_next_scheduled_update_windows():
     brt = ZoneInfo("America/Sao_Paulo")
-    # Antes das 08h00 em dia útil -> hoje às 08:00
-    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 7, 35, tzinfo=brt))["texto_brt"] == "07/12/2026 às 08:00 BRT"
-    # Janela 5 min (08:00–10:55) -> 08:52 vai para 08:55
-    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 8, 52, tzinfo=brt))["texto_brt"] == "07/12/2026 às 08:55 BRT"
-    # Transição 10:56 -> 11:00
-    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 10, 56, tzinfo=brt))["texto_brt"] == "07/12/2026 às 11:00 BRT"
-    # Janela 15 min (11:00–17:45) -> 14:20 vai para 14:30
-    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 14, 20, tzinfo=brt))["texto_brt"] == "07/12/2026 às 14:30 BRT"
-    # Após 17:45 na sexta -> segunda às 08:00
-    assert calculate_next_scheduled_update(datetime(2026, 12, 4, 17, 50, tzinfo=brt))["texto_brt"] == "07/12/2026 às 08:00 BRT"
+    # Antes das 08h03 em dia útil -> hoje às 08:03
+    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 7, 35, tzinfo=brt))["texto_brt"] == "07/12/2026 às 08:03 BRT"
+    # 08:50 -> disparo dedicado pré-abertura às 08:53
+    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 8, 50, tzinfo=brt))["texto_brt"] == "07/12/2026 às 08:53 BRT"
+    # Transição 10:50 -> 11:07
+    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 10, 50, tzinfo=brt))["texto_brt"] == "07/12/2026 às 11:07 BRT"
+    # Janela 20 min (11h–17h) -> 14:20 vai para 14:27
+    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 14, 20, tzinfo=brt))["texto_brt"] == "07/12/2026 às 14:27 BRT"
+    # Após 17:47 na sexta -> segunda às 08:03
+    assert calculate_next_scheduled_update(datetime(2026, 12, 4, 17, 50, tzinfo=brt))["texto_brt"] == "07/12/2026 às 08:03 BRT"
 
 
 def test_5d_statistical_matrices_and_static_5y_backtest():
@@ -481,48 +481,45 @@ def test_classify_opening_expectation_tiers():
 
 
 def test_classify_flow_confluence_all_scenarios():
-    def _make_b3(est, inst, pf, di_osc, oi_delta, win_osc):
+    def _make_b3(di_osc, oi_delta, win_osc):
         return {
             "data_referencia": "2026-12-04",
-            "participantes": [
-                {"participante": "Investidor Estrangeiro", "saldo_mi": est},
-                {"participante": "Institucionais", "saldo_mi": inst},
-                {"participante": "Investidores Individuais", "saldo_mi": pf},
-            ],
             "triade_aberto": [
                 {"id": "indice", "delta_pct": oi_delta},
+                {"id": "dolar", "delta_pct": 1.2},
             ],
-            "win_oficial": {"oscilacao_pct": win_osc},
+            "win_oficial": {"contrato": "WINZ26", "ajuste": 170810.0, "oscilacao_pct": win_osc},
             "di_futuros": [
                 {"contrato": "DI1F28", "prazo": "Médio", "oscilacao_pct": di_osc},
             ],
         }
 
-    # 1. Risco de Short Squeeze
-    r1 = classify_flow_confluence(0.70, _make_b3(-1200, -300, 900, 0.2, 2.5, -0.5))
+    # 1. Risco de Short Squeeze (queda + OI subiu + gap alta forte)
+    r1 = classify_flow_confluence(0.70, _make_b3(0.2, 2.5, -0.5))
     assert r1["cenario"] == "RISCO DE SHORT SQUEEZE"
     assert "novas vendas" in r1["leitura_oi"]
 
-    # 2. Risco de Long Squeeze
-    r2 = classify_flow_confluence(-0.65, _make_b3(900, 200, -700, -0.1, 1.8, 0.6))
+    # 2. Risco de Long Squeeze (alta + OI subiu + gap baixa forte)
+    r2 = classify_flow_confluence(-0.65, _make_b3(-0.1, 1.8, 0.6))
     assert r2["cenario"] == "RISCO DE LONG SQUEEZE"
     assert "novas compras" in r2["leitura_oi"]
 
-    # 3. Confluência Compradora
-    r3 = classify_flow_confluence(0.40, _make_b3(800, 100, -500, -0.15, -0.8, 0.4))
+    # 3. Confluência Compradora (alta + OI subiu + DI calmo + gap alta)
+    r3 = classify_flow_confluence(0.40, _make_b3(-0.15, 0.8, 0.4))
     assert r3["cenario"] == "CONFLUÊNCIA COMPRADORA"
-    assert "cobertura de vendidos" in r3["leitura_oi"]
+    assert "novas compras" in r3["leitura_oi"]
 
-    # 4. Confluência Vendedora
-    r4 = classify_flow_confluence(-0.40, _make_b3(-900, -200, 400, 0.35, -1.2, -0.3))
+    # 4. Confluência Vendedora (queda + OI subiu + DI subindo + gap baixa)
+    r4 = classify_flow_confluence(-0.40, _make_b3(0.35, 1.2, -0.3))
     assert r4["cenario"] == "CONFLUÊNCIA VENDEDORA"
-    assert "desmonte de comprados" in r4["leitura_oi"]
+    assert "novas vendas" in r4["leitura_oi"]
 
-    # 5. Distribuição Institucional / Peso em Repiques (cenário 04/12)
-    r5 = classify_flow_confluence(-0.07, _make_b3(-1997.7, -988.1, 1100.8, 0.54, 0.5, -0.31))
-    assert r5["cenario"] == "DISTRIBUIÇÃO INSTITUCIONAL / PESO EM REPIQUES"
+    # 5. Pressão de Juros & Vendas em D-1 (queda + OI subiu + DI >= +0.30% + gap fraco)
+    r5 = classify_flow_confluence(-0.07, _make_b3(0.54, 0.17, -0.31))
+    assert r5["cenario"] == "PRESSÃO DE JUROS & VENDAS EM D-1"
 
-    # 6. Neutro
-    r6 = classify_flow_confluence(0.05, _make_b3(100, -50, -50, 0.0, 0.1, 0.1))
-    assert r6["cenario"] == "FLUXO NEUTRO / SEM CONFLUÊNCIA DOMINANTE"
+    # 6. Neutro (desmonte de comprados + gap pequeno)
+    r6 = classify_flow_confluence(0.05, _make_b3(0.0, -0.5, -0.2))
+    assert r6["cenario"] == "POSICIONAMENTO NEUTRO / SEM CONFLUÊNCIA DOMINANTE"
+    assert "desmonte de comprados" in r6["leitura_oi"]
 

@@ -685,9 +685,12 @@ DASHBOARD_TEMPLATE = """<!DOCTYPE html>
       </div>
       <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
         <div class="meta-clock">
-          <div>Última atualização (BRT): <strong>{{ clock.timestamp_brt_str }}</strong></div>
-          <div>Próxima atualização prevista: <strong style="color: var(--info);">{{ clock.proxima_atualizacao_str }}</strong></div>
-          <div>Relógio local: <strong id="live-brt-clock">--:--:--</strong> &bull; Auto-refresh em <span id="refresh-countdown">{{ refresh_html_segundos }}s</span></div>
+          <div>
+            Última atualização (BRT): <strong>{{ clock.timestamp_brt_str }}</strong>
+            <span id="freshness-badge" class="badge badge-neutral" style="margin-left: 6px; vertical-align: middle;">calculando...</span>
+          </div>
+          <div>Próxima atualização prevista: <strong style="color: var(--info);">{{ clock.proxima_atualizacao_str }}</strong> <span style="font-size: 0.74rem;">(sujeita à fila do GitHub)</span></div>
+          <div>Relógio local: <strong id="live-brt-clock">--:--:--</strong> &bull; Recarrega página em <span id="refresh-countdown">{{ refresh_html_segundos }}s</span></div>
           <div style="font-size: 0.74rem; margin-top: 2px;">Cotações Yahoo Finance (atraso de até 15 min na B3/futuros) &amp; BCB</div>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -719,6 +722,9 @@ DASHBOARD_TEMPLATE = """<!DOCTYPE html>
           <div class="kpi-sub" style="margin-top: 4px;">
             {{ expectativa_abertura.interpretacao }}
           </div>
+          <div class="kpi-sub" style="margin-top: 4px; color: #94a3b8; font-size: 0.78rem;">
+            O viés, a intensidade e o WIN Teórico são atualizados dinamicamente a cada execução conforme a movimentação dos 9 ativos que compõem o modelo (ADRs, EWZ, S&amp;P 500, Europa, Ásia e USD/BRL), podendo mudar ao longo da pré-abertura e do pregão.
+          </div>
         </div>
         <div style="text-align: right; font-size: 0.84rem; color: var(--text-muted);">
           <div>
@@ -739,7 +745,7 @@ DASHBOARD_TEMPLATE = """<!DOCTYPE html>
         {% if confluencia_fluxo %}
           <div class="confluence-box">
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-              <span class="card-label" style="margin: 0;">Confluência de Fluxo B3 (D-1):</span>
+              <span class="card-label" style="margin: 0;">Confluência B3 (Open Interest + DI1 de D-1):</span>
               <span class="badge badge-{{ confluencia_fluxo.cor }}">{{ confluencia_fluxo.cenario }}</span>
               <span style="font-size: 0.78rem; color: var(--text-muted);">{{ confluencia_fluxo.leitura_oi }}</span>
             </div>
@@ -750,7 +756,7 @@ DASHBOARD_TEMPLATE = """<!DOCTYPE html>
               {% for f in confluencia_fluxo.fatores %}
                 <span class="factor-pill">{{ f }}</span>
               {% endfor %}
-              <span class="factor-pill" style="color: var(--text-muted);">Heurística de fluxo (Ref. BDI {{ confluencia_fluxo.data_referencia }})</span>
+              <span class="factor-pill" style="color: var(--text-muted);">Heurística de microestrutura (Ref. BDI {{ confluencia_fluxo.data_referencia }})</span>
             </div>
           </div>
         {% endif %}
@@ -758,11 +764,14 @@ DASHBOARD_TEMPLATE = """<!DOCTYPE html>
 
       <div class="grid-4">
         <div class="card">
-          <div class="card-label">WIN Abertura Teórica ({{ vencimento.contrato }})</div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <div class="card-label">WIN Abertura Teórica ({{ vencimento.contrato }})</div>
+            <span class="badge badge-pre" title="Horário do último recálculo do WIN Teórico">{{ clock.timestamp_brt_curto }}</span>
+          </div>
           <div class="kpi-value">{{ win.win_teorico_pontos | fmt_pts }} pts</div>
           <div class="kpi-sub">
             IBOV Teórico: <strong>{{ win.ibov_teorico_pontos | fmt_pts }}</strong> ({{ win.ibov_teorico_var_pct | fmt_pct }})<br>
-            Ref. Fechamento IBOV: {{ win.ibov_fechamento | fmt_pts }} pts
+            Ref. Fechamento IBOV: {{ win.ibov_fechamento | fmt_pts }} pts &bull; <span id="win-age-inline">recém-atualizado</span>
           </div>
         </div>
 
@@ -1140,46 +1149,12 @@ DASHBOARD_TEMPLATE = """<!DOCTYPE html>
         </div>
       </div>
 
-      <!-- Fluxo B3, Contratos em Aberto & DI Futuro (Oficial BDI B3) -->
+      <!-- Contratos em Aberto (Tríade B3) & DI Futuro (Oficial BDI B3) -->
       {% if b3_oficial %}
         <div class="grid-2" style="margin-top: 14px;">
           <div class="card">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <div class="card-label">Fluxo por Tipo de Participante — Oficial B3 (BDI)</div>
-              <span class="badge badge-neutral">Ref. {{ b3_oficial.data_referencia }}</span>
-            </div>
-            <div class="table-wrap">
-              <table style="min-width: 480px;">
-                <thead>
-                  <tr>
-                    <th>Participante</th>
-                    <th>Compra (R$ bi)</th>
-                    <th>Venda (R$ bi)</th>
-                    <th>Part. %</th>
-                    <th>Saldo Líq. (R$ mi)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for p in b3_oficial.participantes %}
-                    <tr>
-                      <td><strong>{{ p.participante }}</strong></td>
-                      <td>{{ p.compra_bi | fmt_num(2) }}</td>
-                      <td>{{ p.venda_bi | fmt_num(2) }}</td>
-                      <td>{{ p.part_media_pct | fmt_num(1) }}%</td>
-                      <td class="{{ p.saldo_mi | sign_class }}"><strong>{{ p.saldo_mi | fmt_num(1, True) }}</strong></td>
-                    </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-            <div class="kpi-sub" style="margin-top: 8px;">
-              Fonte: BDI Oficial B3 (<code>SharesInvesVolum</code> — mercado à vista). Desde 07/04/2025 a B3 descontinuou a abertura gratuita de derivativos por participante.
-            </div>
-          </div>
-
-          <div class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <div class="card-label">Contratos em Aberto (Tríade B3) &amp; Curva DI Futuro (DI1)</div>
+              <div class="card-label">Contratos em Aberto — Tríade de Derivativos B3 (Oficial BDI)</div>
               <span class="badge badge-neutral">Ref. {{ b3_oficial.data_referencia }}</span>
             </div>
             <div class="table-wrap">
@@ -1214,20 +1189,33 @@ DASHBOARD_TEMPLATE = """<!DOCTYPE html>
                 </tbody>
               </table>
             </div>
+            <div class="kpi-sub" style="margin-top: 8px;">
+              Fonte: BDI Oficial B3 (<code>AnalyticalFramework2</code> — 1 IND = 5 WIN; 1 DOL = 5 WDO).
+            </div>
+          </div>
 
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <div class="card-label">Juros Futuro — Curva DI1 (Ajuste Oficial B3)</div>
+              <span class="badge badge-neutral">Ref. {{ b3_oficial.data_referencia }}</span>
+            </div>
             {% if b3_oficial.di_futuros %}
-              <div class="card-label" style="margin-top: 14px;">Juros Futuro — Curva DI1 (Ajuste Oficial B3)</div>
-              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px;">
+              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px;">
                 {% for di in b3_oficial.di_futuros %}
-                  <div class="prob-box" style="padding: 8px;">
+                  <div class="prob-box" style="padding: 12px 10px;">
                     <div class="lbl">{{ di.contrato }} ({{ di.prazo }})</div>
-                    <div class="val" style="font-size: 1.05rem;">{{ di.taxa_ajuste_pct | fmt_num(2) }}%</div>
-                    <div class="kpi-sub {{ di.oscilacao_pct | sign_class }}" style="margin-top: 2px; font-size: 0.74rem;">
-                      {{ di.oscilacao_pct | fmt_pct }} (Fech. {{ di.taxa_fechamento_pct | fmt_num(2) }}%)
+                    <div class="val" style="font-size: 1.25rem;">{{ di.taxa_ajuste_pct | fmt_num(2) }}%</div>
+                    <div class="kpi-sub {{ di.oscilacao_pct | sign_class }}" style="margin-top: 4px; font-size: 0.78rem;">
+                      {{ di.oscilacao_pct | fmt_pct }}<br>Fech. {{ di.taxa_fechamento_pct | fmt_num(2) }}%
                     </div>
                   </div>
                 {% endfor %}
               </div>
+              <div class="kpi-sub" style="margin-top: 12px;">
+                Abertura da curva de juros (DI1 subindo) tende a pressionar Bancos, Varejo e Utilities; fechamento da curva (DI1 caindo) tende a aliviar o Ibovespa. Fonte: BDI Oficial B3 (<code>ConsolidatedTradesDerivatives</code>).
+              </div>
+            {% else %}
+              <div class="cal-empty">Curva DI1 indisponível no BDI de hoje.</div>
             {% endif %}
           </div>
         </div>
@@ -1257,7 +1245,7 @@ DASHBOARD_TEMPLATE = """<!DOCTYPE html>
           </div>
         {% endif %}
 
-        <div class="card-label" style="margin-bottom: 8px;">Auditoria Diária AO VIVO (Últimos 5 Pregões — Janela 08h50–08h59 BRT vs. ^BVSP)</div>
+        <div class="card-label" style="margin-bottom: 8px;">Auditoria Diária AO VIVO (Últimos 5 Pregões — Último Snapshot Pré-Abertura 07h30–08h59 BRT vs. ^BVSP)</div>
         {% if auditoria.registros %}
           <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 10px; font-size: 0.88rem;">
             <div>Pregões auditados ao vivo: <strong>{{ auditoria.total_auditado }}</strong></div>
@@ -1270,7 +1258,7 @@ DASHBOARD_TEMPLATE = """<!DOCTYPE html>
                 <tr>
                   <th>Pregão</th>
                   <th>Snapshot</th>
-                  <th>IBOV Teórico (08h50–59)</th>
+                  <th>IBOV Teórico (Pré-Abertura)</th>
                   <th>IBOV Abertura Real</th>
                   <th>Erro (Pts)</th>
                   <th>Erro (%)</th>
@@ -1337,19 +1325,46 @@ DASHBOARD_TEMPLATE = """<!DOCTYPE html>
     (function () {
       var refreshSec = {{ refresh_html_segundos }};
       var remaining = refreshSec;
+      var updatedAtIso = "{{ clock.timestamp_iso_tz }}";
+      var updatedAtMs = Date.parse(updatedAtIso);
       var clockEl = document.getElementById("live-brt-clock");
       var countdownEl = document.getElementById("refresh-countdown");
+      var freshnessEl = document.getElementById("freshness-badge");
+      var winAgeEl = document.getElementById("win-age-inline");
+
+      function updateFreshness(now) {
+        if (!updatedAtMs || isNaN(updatedAtMs)) return;
+        var diffMin = Math.max(0, Math.floor((now.getTime() - updatedAtMs) / 60000));
+        var label;
+        if (diffMin < 1) {
+          label = "agora mesmo";
+        } else if (diffMin < 60) {
+          label = "há " + diffMin + " min";
+        } else {
+          var hrs = Math.floor(diffMin / 60);
+          var remM = diffMin % 60;
+          label = "há " + hrs + "h " + String(remM).padStart(2, "0") + "m";
+        }
+        if (freshnessEl) {
+          freshnessEl.textContent = label;
+          freshnessEl.className = "badge " + (diffMin <= 20 ? "badge-bull" : (diffMin <= 65 ? "badge-warn" : "badge-neutral"));
+        }
+        if (winAgeEl) {
+          winAgeEl.textContent = "calculado " + label;
+        }
+      }
 
       function updateClock() {
+        var now = new Date();
         try {
-          var now = new Date();
           clockEl.textContent = now.toLocaleTimeString("pt-BR", {
             timeZone: "America/Sao_Paulo",
             hour12: false
           });
         } catch (e) {
-          clockEl.textContent = new Date().toTimeString().slice(0, 8);
+          clockEl.textContent = now.toTimeString().slice(0, 8);
         }
+        updateFreshness(now);
         if (remaining > 0) {
           remaining -= 1;
         }
@@ -1696,18 +1711,18 @@ GUIDE_TEMPLATE = """<!DOCTYPE html>
         <li><strong>Volatilidade VIX (<code>^VIX</code>):</strong> volatilidade implícita das opções do S&amp;P 500 nos próximos 30 dias.</li>
         <li><strong>Petróleo Brent (<code>BZ=F</code>), Cobre Futuro (<code>HG=F</code>) e Rio Tinto (<code>RIO</code>):</strong> referências de energia e metais industriais ligadas a Petrobras e Vale (o Yahoo Finance não disponibiliza feed gratuito confiável do minério de ferro de Dalian/SGX, por isso usamos Cobre 24h e Rio Tinto como proxies líquidas de mineração).</li>
         <li><strong>Ouro Futuro (<code>GC=F</code>) e Bitcoin (<code>BTC-USD</code>):</strong> termômetros 24/7 de aversão a risco (Ouro como refúgio) e apetite global a risco (Bitcoin, com correlação histórica positiva com mercados emergentes).</li>
-        <li><strong>Dados Oficiais do BDI da B3 (<code>D-1</code>):</strong> o painel consulta diretamente a API pública do Boletim Diário da B3 (sem chave privada) para exibir o <strong>Fluxo por Tipo de Participante</strong> (Estrangeiro, Institucional, Bancos e Pessoa Física), os <strong>Contratos em Aberto</strong> consolidados da tríade <code>IND+WIN</code> (1 IND = 5 WIN), <code>DOL+WDO</code> (1 DOL = 5 WDO) e <code>DI1</code> (com variação <code>&Delta; vs D-2</code>), o <strong>Ajuste Oficial B3</strong> do contrato <code>WIN</code> vigente e a curva de <strong>Juros Futuro (<code>DI1</code>)</strong> nos vértices curto, médio e longo.</li>
+        <li><strong>Dados Oficiais do BDI da B3 (<code>D-1</code>):</strong> o painel consulta diretamente a API pública do Boletim Diário da B3 (sem chave privada) para exibir os <strong>Contratos em Aberto</strong> consolidados da tríade <code>IND+WIN</code> (1 IND = 5 WIN), <code>DOL+WDO</code> (1 DOL = 5 WDO) e <code>DI1</code> (com variação <code>&Delta; vs D-2</code>), o <strong>Ajuste Oficial B3</strong> do contrato <code>WIN</code> vigente e a curva de <strong>Juros Futuro (<code>DI1</code>)</strong> nos vértices curto, médio e longo.</li>
       </ul>
-      <h3>Confluência de Fluxo B3 (Regras no 1º Card da Zona 1)</h3>
+      <h3>Confluência B3 (Open Interest + DI1 no 1º Card da Zona 1)</h3>
       <p>
-        Acoplada ao card de <em>Expectativa de Abertura</em>, a <strong>Confluência de Fluxo B3</strong> cruza o Gap Teórico de hoje com o fluxo de participantes, a variação de contratos em aberto (<em>Open Interest</em>) e a curva de juros (<code>DI1</code>) de <code>D-1</code>:
+        Acoplada ao card de <em>Expectativa de Abertura</em>, a <strong>Confluência B3</strong> cruza o Gap Teórico de hoje com a variação de contratos em aberto (<em>Open Interest</em>) e a curva de juros (<code>DI1</code>) de <code>D-1</code>:
       </p>
       <ul>
         <li><strong>Leitura Preço &times; Open Interest (IND+WIN):</strong> Preço &uarr; + OI &uarr; (entrada de novas compras); Preço &uarr; + OI &darr; (cobertura de vendidos); Preço &darr; + OI &uarr; (entrada de novas vendas); Preço &darr; + OI &darr; (realização/desmonte de comprados).</li>
-        <li><strong>6 Cenários de Microestrutura:</strong> <em>Confluência Compradora</em>, <em>Confluência Vendedora</em>, <em>Risco de Short Squeeze</em> (vendidos de D-1 no contrapé com gap de alta forte), <em>Risco de Long Squeeze</em> (comprados de D-1 no contrapé com gap de baixa forte), <em>Distribuição Institucional / Peso em Repiques</em> (saída estrangeira forte absorvida por PF com juros pressionados) e <em>Fluxo Neutro</em>.</li>
+        <li><strong>6 Cenários de Microestrutura:</strong> <em>Confluência Compradora</em>, <em>Confluência Vendedora</em>, <em>Risco de Short Squeeze</em> (novas vendas de D-1 no contrapé com gap de alta forte), <em>Risco de Long Squeeze</em> (novas compras de D-1 no contrapé com gap de baixa forte), <em>Pressão de Juros &amp; Vendas em D-1</em> (DI1 subindo com novas vendas no índice) e <em>Posicionamento Neutro</em>.</li>
       </ul>
       <div class="callout">
-        <strong>Nota de rigor:</strong> diferentemente das matrizes de 10 anos do <code>^BVSP</code> e do backtest de 5 anos, as regras de Confluência de Fluxo B3 são <strong>heurísticas educacionais de microestrutura</strong> (pois o BDI público limita a janela de <code>SharesInvesVolum</code> a ~21 dias úteis). Elas não alteram o cálculo matemático do <code>WIN Teórico</code>.
+        <strong>Nota de rigor:</strong> diferentemente das matrizes de 10 anos do <code>^BVSP</code> e do backtest de 5 anos, as regras de Confluência B3 são <strong>heurísticas educacionais de microestrutura</strong>. Elas não alteram o cálculo matemático do <code>WIN Teórico</code>, cujo viés e intensidade se atualizam dinamicamente conforme os 9 ativos do modelo se movimentam.
       </div>
     </article>
 

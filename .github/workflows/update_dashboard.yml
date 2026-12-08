@@ -2,10 +2,12 @@ name: Atualizar Monitor Macro WIN
 
 on:
   schedule:
-    # Janela crítica: 08h00–10h55 BRT (11h00–13h55 UTC) a cada 5 minutos, seg-sex
-    - cron: "*/5 11-13 * * 1-5"
-    # Pregão corrente: 11h00–17h45 BRT (14h00–20h45 UTC) a cada 15 minutos, seg-sex
-    - cron: "*/15 14-20 * * 1-5"
+    # Janela crítica pré-abertura/abertura: 08h03–10h48 BRT a cada 15 min + 08h53 BRT dedicado
+    # (minutos fora de :00 reduzem atraso/throttling na fila gratuita do GitHub Actions)
+    - cron: "3,18,33,48 11-13 * * 1-5"
+    - cron: "53 11 * * 1-5"
+    # Pregão corrente: 11h07–17h47 BRT a cada 20 minutos, seg-sex
+    - cron: "7,27,47 14-20 * * 1-5"
   workflow_dispatch:
     inputs:
       force:
