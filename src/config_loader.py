@@ -13,7 +13,7 @@ VALID_COMPONENT_TYPES = {"adr", "etf_brl", "indice_global"}
 
 REQUIRED_TOP_KEYS = (
     "referencia_b3",
-    "parametros_estatisticos",
+    "parametros_amplitude",
     "componentes_ibov",
     "indicadores_contexto",
 )
@@ -26,12 +26,14 @@ REQUIRED_REF_KEYS = (
     "dias_uteis_vencimento_fallback",
 )
 
-REQUIRED_STAT_KEYS = (
+REQUIRED_AMPLITUDE_KEYS = (
     "anos_historico_ibov",
-    "amostra_minima_ocorrencias",
-    "max_dias_sequencia",
-    "limiar_atr_forte",
-    "limiar_atr_moderado",
+    "limiar_atr_ratio",
+    "limiar_es_var_pct",
+    "limiar_dxy_var_pct",
+    "limiar_vix_nivel",
+    "limiar_vix_var_pct",
+    "limiar_gap_exaustao_atr_pct",
 )
 
 
@@ -51,13 +53,13 @@ def validate_config(config: dict[str, Any]) -> dict[str, Any]:
         if key not in ref:
             raise ValueError(f"Chave obrigatória ausente em 'referencia_b3': '{key}'.")
 
-    stats = config["parametros_estatisticos"]
-    if not isinstance(stats, dict):
-        raise ValueError("'parametros_estatisticos' deve ser um objeto JSON.")
-    for key in REQUIRED_STAT_KEYS:
-        if key not in stats:
+    amp = config["parametros_amplitude"]
+    if not isinstance(amp, dict):
+        raise ValueError("'parametros_amplitude' deve ser um objeto JSON.")
+    for key in REQUIRED_AMPLITUDE_KEYS:
+        if key not in amp:
             raise ValueError(
-                f"Chave obrigatória ausente em 'parametros_estatisticos': '{key}'."
+                f"Chave obrigatória ausente em 'parametros_amplitude': '{key}'."
             )
 
     componentes = config["componentes_ibov"]
