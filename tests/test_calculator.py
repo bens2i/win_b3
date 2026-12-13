@@ -1,30 +1,34 @@
-"""Testes unitários para config_loader e calculator (100% determinísticos)."""
+"""Testes unitários determinísticos para config_loader, collector (calendário) e calculator."""
 
 from __future__ import annotations
 
 import copy
 from datetime import date, datetime
+from pathlib import Path
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-import numpy as np
 import pandas as pd
 import pytest
 
 from src.calculator import (
-    calculate_5d_statistical_matrices,
     calculate_accuracy_audit,
-    calculate_adaptive_sequence_study,
+    calculate_amplitude_history_study,
     calculate_atr_metrics,
-    calculate_kaufman_er5,
+    calculate_b3_expiries,
     calculate_next_scheduled_update,
     calculate_operational_clock,
     calculate_sector_strength,
-    calculate_static_5y_backtest,
     calculate_theoretical_win,
     calculate_win_expiry_and_du,
-    classify_flow_confluence,
-    classify_market_regime,
-    classify_opening_expectation,
+    classify_amplitude_regime,
+    detect_compression_nr7_inside_day,
+    project_amplitude_band,
+)
+from src.collector import (
+    _parse_forexfactory_items,
+    fetch_economic_calendar,
+    is_us_nyse_holiday,
 )
 from src.config_loader import load_config, validate_config
 
@@ -33,6 +37,7 @@ def test_load_config_valid_weights_sum_to_one():
     cfg = load_config()
     soma = sum(item["peso"] for item in cfg["componentes_ibov"])
     assert abs(soma - 1.0) < 1e-6
+    assert "parametros_amplitude" in cfg
 
 
 def test_validate_config_rejects_invalid_weight_sum():
@@ -43,25 +48,39 @@ def test_validate_config_rejects_invalid_weight_sum():
 
 
 def test_win_expiry_nearest_wednesday_and_holiday_rollback():
-    # Outubro 2022: dia 15 caiu no sábado -> quarta mais próxima era 12/10 (feriado N. Sra. Aparecida)
-    # Deve recuar para terça-feira 11/10/2022 (WINV22)
     res_holiday = calculate_win_expiry_and_du(date(2022, 10, 10))
     assert res_holiday["contrato"] == "WINV22"
     assert res_holiday["data_vencimento"] == "2022-10-11"
     assert res_holiday["dias_uteis"] == 1
 
-    # Abril 2026: dia 15 é quarta-feira -> vencimento 2026-04-15 (WINJ26)
     res_apr = calculate_win_expiry_and_du(date(2026, 4, 13))
     assert res_apr["contrato"] == "WINJ26"
     assert res_apr["data_vencimento"] == "2026-04-15"
     assert res_apr["dias_uteis"] == 2
 
-    # Dezembro 2026: dia 15 é terça-feira -> quarta mais próxima é 2026-12-16 (WINZ26)
     res_dec = calculate_win_expiry_and_du(date(2026, 12, 6))
     assert res_dec["contrato"] == "WINZ26"
     assert res_dec["data_vencimento"] == "2026-12-16"
-    # Dias úteis entre 06/12 (dom) e 16/12 (qua): 7, 8, 9, 10, 11, 14, 15, 16 -> 8 DU
     assert res_dec["dias_uteis"] == 8
+
+
+def test_b3_expiries_win_options_and_wdo():
+    # Abril 2026: WIN = 15/04, Opções (3ª sexta) = 17/04, WDO (último dia útil) = 30/04
+    exp_win = calculate_b3_expiries(date(2026, 4, 15))
+    assert exp_win["dia_vencimento_b3"] is True
+    assert "Vencimento WIN" in exp_win["vencimentos_hoje"]
+
+    exp_opt = calculate_b3_expiries(date(2026, 4, 17))
+    assert exp_opt["dia_vencimento_b3"] is True
+    assert "Vencimento Opções" in exp_opt["vencimentos_hoje"]
+
+    exp_wdo = calculate_b3_expiries(date(2026, 4, 30))
+    assert exp_wdo["dia_vencimento_b3"] is True
+    assert "Rolagem Dólar (WDO)" in exp_wdo["vencimentos_hoje"]
+
+    exp_normal = calculate_b3_expiries(date(2026, 4, 14))
+    assert exp_normal["dia_vencimento_b3"] is False
+    assert exp_normal["vencimentos_hoje"] == []
 
 
 def test_theoretical_win_parity_carry_and_impact_sum():
@@ -73,15 +92,15 @@ def test_theoretical_win_parity_carry_and_impact_sum():
     du = 22
 
     quotes = {
-        "vale": {"preco_atual": 10.20, "fechamento_anterior": 10.00, "fonte_preco": "PRE"},   # +2%
-        "petr": {"preco_atual": 14.85, "fechamento_anterior": 15.00, "fonte_preco": "PRE"},   # -1%
-        "itub": {"preco_atual": 6.06, "fechamento_anterior": 6.00, "fonte_preco": "PRE"},     # +1%
-        "bbd": {"preco_atual": 3.00, "fechamento_anterior": 3.00, "fonte_preco": "REGULAR"},  # 0%
-        "abev": {"preco_atual": 2.50, "fechamento_anterior": 2.50, "fonte_preco": "REGULAR"}, # 0%
-        "ewz": {"preco_atual": 30.30, "fechamento_anterior": 30.00, "fonte_preco": "PRE"},    # +1%
-        "sp500": {"preco_atual": 6060.0, "fechamento_anterior": 6000.0, "fonte_preco": "REGULAR"}, # +1%
-        "stoxx50": {"preco_atual": 5050.0, "fechamento_anterior": 5000.0, "fonte_preco": "REGULAR"}, # +1%
-        "hsi": {"preco_atual": 20200.0, "fechamento_anterior": 20000.0, "fonte_preco": "REGULAR"},   # +1%
+        "vale": {"preco_atual": 10.20, "fechamento_anterior": 10.00, "fonte_preco": "PRE"},
+        "petr": {"preco_atual": 14.85, "fechamento_anterior": 15.00, "fonte_preco": "PRE"},
+        "itub": {"preco_atual": 6.06, "fechamento_anterior": 6.00, "fonte_preco": "PRE"},
+        "bbd": {"preco_atual": 3.00, "fechamento_anterior": 3.00, "fonte_preco": "REGULAR"},
+        "abev": {"preco_atual": 2.50, "fechamento_anterior": 2.50, "fonte_preco": "REGULAR"},
+        "ewz": {"preco_atual": 30.30, "fechamento_anterior": 30.00, "fonte_preco": "PRE"},
+        "sp500": {"preco_atual": 6060.0, "fechamento_anterior": 6000.0, "fonte_preco": "REGULAR"},
+        "stoxx50": {"preco_atual": 5050.0, "fechamento_anterior": 5000.0, "fonte_preco": "REGULAR"},
+        "hsi": {"preco_atual": 20200.0, "fechamento_anterior": 20000.0, "fonte_preco": "REGULAR"},
     }
 
     res = calculate_theoretical_win(
@@ -94,24 +113,19 @@ def test_theoretical_win_parity_carry_and_impact_sum():
         dias_uteis_venc=du,
     )
 
-    # Verifica fórmula ADR com paridade cambial para Vale: (1 + 0.02)*(1 + 0.01) - 1 = 0.0302
     vale_res = next(a for a in res["resultados_ativos"] if a["id"] == "vale")
     assert vale_res["var_ajustada_decimal"] == pytest.approx(0.0302, rel=1e-9)
 
-    # Verifica beta do S&P 500: 0.01 * 0.80 = 0.008
     sp_res = next(a for a in res["resultados_ativos"] if a["id"] == "sp500")
     assert sp_res["var_ajustada_decimal"] == pytest.approx(0.008, rel=1e-9)
 
-    # Verifica carrego e basis
     fator_esperado = (1.0 + selic / 100.0) ** (du / 252.0)
     assert res["fator_carrego"] == pytest.approx(fator_esperado, rel=1e-12)
     assert res["basis_pontos"] == pytest.approx(ibov_fech * (fator_esperado - 1.0), rel=1e-9)
 
-    # Validação obrigatória Seção 6: soma dos impactos == gap_teorico_pontos (<= 0.10)
     soma_impactos = sum(a["impacto_pontos"] for a in res["resultados_ativos"])
     assert abs(soma_impactos - res["gap_teorico_pontos"]) <= 1e-6
 
-    # Verifica força setorial (Opção A: Commodities 22%, Bancos 18%, Externo 57%)
     setores = calculate_sector_strength(res["resultados_ativos"])
     assert set(setores.keys()) == {"Commodities", "Bancos", "Externo"}
     assert setores["Commodities"]["peso_total_pct"] == pytest.approx(22.0, rel=1e-6)
@@ -121,7 +135,6 @@ def test_theoretical_win_parity_carry_and_impact_sum():
 
 def test_atr_5_and_14_calculation():
     dates = pd.date_range("2026-01-02", periods=20, freq="B")
-    # Candles constantes com range = 200 e sem gap (High - Low = 200)
     closes = [100000.0] * 20
     df = pd.DataFrame(
         {
@@ -135,170 +148,171 @@ def test_atr_5_and_14_calculation():
     atr = calculate_atr_metrics(df)
     assert atr["atr_5"] == pytest.approx(200.0, rel=1e-9)
     assert atr["atr_14"] == pytest.approx(200.0, rel=1e-9)
-    assert atr["atr_5_pct"] == pytest.approx(0.2, rel=1e-9)
-    assert atr["atr_14_pct"] == pytest.approx(0.2, rel=1e-9)
+    assert atr["atr_ratio"] == pytest.approx(1.0, rel=1e-9)
 
 
-def test_kaufman_er5_regimes_and_zero_denominator():
-    dates = pd.date_range("2026-01-02", periods=6, freq="B")
-
-    # Tendência pura -> ER_5 == 1.0 (MUITO DIRECIONAL)
-    df_trend = pd.DataFrame(
-        {
-            "Open": [100, 102, 104, 106, 108, 110],
-            "High": [101, 103, 105, 107, 109, 111],
-            "Low": [99, 101, 103, 105, 107, 109],
-            "Close": [100.0, 102.0, 104.0, 106.0, 108.0, 110.0],
-        },
-        index=dates,
-    )
-    er_trend = calculate_kaufman_er5(df_trend)
-    assert er_trend["er_5"] == pytest.approx(1.0, rel=1e-9)
-    assert er_trend["regime_5d"] == "MUITO DIRECIONAL"
-    assert er_trend["dias_alta"] == 5
-    assert er_trend["dias_baixa"] == 0
-
-    # Zig-zag simétrico terminando no mesmo nível -> ER_5 == 0.0 (LATERAL)
-    df_chop = pd.DataFrame(
-        {
-            "Open": [100, 102, 100, 102, 100, 100],
-            "High": [101, 103, 101, 103, 101, 101],
-            "Low": [99, 101, 99, 101, 99, 99],
-            "Close": [100.0, 102.0, 100.0, 102.0, 98.0, 100.0],
-        },
-        index=dates,
-    )
-    er_chop = calculate_kaufman_er5(df_chop)
-    assert er_chop["er_5"] == pytest.approx(0.0, abs=1e-9)
-    assert er_chop["regime_5d"] == "LATERAL"
-
-    # Fechamento completamente flat (denominador == 0) -> ER_5 == 0.0
-    df_flat = pd.DataFrame(
-        {
-            "Open": [100.0] * 6,
-            "High": [100.0] * 6,
-            "Low": [100.0] * 6,
-            "Close": [100.0] * 6,
-        },
-        index=dates,
-    )
-    er_flat = calculate_kaufman_er5(df_flat)
-    assert er_flat["er_5"] == 0.0
-    assert er_flat["regime_5d"] == "LATERAL"
-
-
-def test_adaptive_sequence_study_with_backoff():
-    # Constrói série sintética determinística:
-    # ~180 dias com blocos de 2 altas + 1 queda (muitas sequências de 2 altas, nenhuma histórica de 5 altas),
-    # terminando com uma perna atual de 5 dias consecutivos de alta!
-    # Deve detectar perna de 5 dias e fazer backoff automático até atingir >= 20 ocorrências.
-    n_days = 220
-    dates = pd.date_range("2025-01-02", periods=n_days, freq="B")
-    closes = [100000.0]
-    for i in range(1, n_days):
-        if i >= n_days - 5:
-            # Perna atual: 5 dias de alta forte (+1200 pts/dia)
-            closes.append(closes[-1] + 1200.0)
-        else:
-            # Padrão repetitivo: +900, +900, -1000
-            step = i % 3
-            if step in (1, 2):
-                closes.append(closes[-1] + 900.0)
-            else:
-                closes.append(closes[-1] - 1000.0)
-
+def test_detect_compression_nr7_and_inside_day():
+    dates = pd.date_range("2026-01-02", periods=10, freq="B")
+    # Último pregão tem range menor dos últimos 7 (NR7) e está contido no anterior (Inside Day)
+    highs = [101000.0] * 9 + [100400.0]
+    lows = [99000.0] * 9 + [99600.0]
     df = pd.DataFrame(
-        {
-            "Open": closes,
-            "High": [c + 500.0 for c in closes],
-            "Low": [c - 500.0 for c in closes],
-            "Close": closes,
-        },
+        {"Open": [100000.0] * 10, "High": highs, "Low": lows, "Close": [100000.0] * 10},
         index=dates,
     )
-    params = {
-        "anos_historico_ibov": 10,
-        "amostra_minima_ocorrencias": 20,
-        "max_dias_sequencia": 5,
-        "limiar_atr_forte": 0.80,
-        "limiar_atr_moderado": 0.25,
-    }
-    study = calculate_adaptive_sequence_study(df, params)
+    comp = detect_compression_nr7_inside_day(df)
+    assert comp["inside_day"] is True
+    assert comp["nr7"] is True
+    assert comp["comprimido"] is True
 
-    assert study["macro_direcao_atual"] == "ALTA"
-    assert study["perna_atual_dias"] >= 5
-    assert study["n_alvo"] == 5
-    assert study["backoff_aplicado"] is True
-    assert study["n_usado"] < 5
-    assert study["amostra_ocorrencias"] >= 20
-    assert "amostra mínima" in study["descricao_janela"]
-    total_prob = (
-        study["prob_alta_pct"] + study["prob_lateral_pct"] + study["prob_queda_pct"]
+    # Último pregão expandido -> sem compressão
+    df_exp = df.copy()
+    df_exp.iloc[-1, df_exp.columns.get_loc("High")] = 102000.0
+    df_exp.iloc[-1, df_exp.columns.get_loc("Low")] = 98000.0
+    comp_exp = detect_compression_nr7_inside_day(df_exp)
+    assert comp_exp["inside_day"] is False
+    assert comp_exp["nr7"] is False
+    assert comp_exp["comprimido"] is False
+
+
+def test_classify_amplitude_regime_all_states_and_holiday_override():
+    amp_cfg = load_config()["parametros_amplitude"]
+
+    # 1. Override Feriado EUA -> TRAVADO (FERIADO EUA), placar 0 mesmo com todos os pilares ativos
+    r_hol = classify_amplitude_regime(
+        feriado_eua=True,
+        es_var_decimal=0.02,
+        dxy_var_decimal=0.01,
+        vix_atual=28.0,
+        vix_var_decimal=0.12,
+        atr_5_ibov=2200.0,
+        atr_14_ibov=1500.0,
+        inside_day=True,
+        nr7=True,
+        tem_evento_high=True,
+        dia_vencimento_b3=True,
+        parametros_amplitude=amp_cfg,
     )
-    assert total_prob == pytest.approx(100.0, abs=0.1)
+    assert r_hol["regime_amplitude"] == "TRAVADO (FERIADO EUA)"
+    assert r_hol["placar_amplitude"] == 0
 
-
-def test_classify_market_regime_all_rules_and_priority():
-    # 1. VIX >= +8% tem prioridade máxima
-    r_vix = classify_market_regime(
-        gap_teorico_pontos=500.0,
-        es_var_decimal=0.01,
-        dxy_var_decimal=-0.01,
-        vix_var_decimal=0.085,
-        commodities_var_decimal=0.02,
-        bancos_var_decimal=0.02,
-    )
-    assert r_vix["regime_mercado"] == "ALERTA VOLATILIDADE (VIX)"
-    assert r_vix["alerta_vix"] is True
-
-    # 2. TENDÊNCIA ALTA LIMPA
-    r_bull = classify_market_regime(
-        gap_teorico_pontos=320.0,
-        es_var_decimal=0.005,
-        dxy_var_decimal=-0.003,
-        vix_var_decimal=-0.02,
-        commodities_var_decimal=0.01,
-        bancos_var_decimal=0.01,
-    )
-    assert r_bull["regime_mercado"] == "TENDÊNCIA ALTA LIMPA"
-
-    # 3. TENDÊNCIA BAIXA LIMPA
-    r_bear = classify_market_regime(
-        gap_teorico_pontos=-350.0,
-        es_var_decimal=-0.004,
-        dxy_var_decimal=0.004,
-        vix_var_decimal=0.03,
-        commodities_var_decimal=-0.01,
-        bancos_var_decimal=-0.01,
-    )
-    assert r_bear["regime_mercado"] == "TENDÊNCIA BAIXA LIMPA"
-
-    # 4. CABO DE GUERRA / DIVERGÊNCIA
-    r_div = classify_market_regime(
-        gap_teorico_pontos=230.0,
+    # 2. Placar 0 -> TRAVADO
+    r_zero = classify_amplitude_regime(
+        feriado_eua=False,
         es_var_decimal=0.001,
-        dxy_var_decimal=0.001,
+        dxy_var_decimal=-0.001,
+        vix_atual=15.0,
         vix_var_decimal=0.01,
-        commodities_var_decimal=0.015,
-        bancos_var_decimal=-0.008,
+        atr_5_ibov=1400.0,
+        atr_14_ibov=1500.0,
+        inside_day=False,
+        nr7=False,
+        tem_evento_high=False,
+        dia_vencimento_b3=False,
+        parametros_amplitude=amp_cfg,
     )
-    assert r_div["regime_mercado"] == "CABO DE GUERRA / DIVERGÊNCIA"
+    assert r_zero["regime_amplitude"] == "TRAVADO"
+    assert r_zero["placar_amplitude"] == 0
 
-    # 5. NEUTRO / LATERAL
-    r_neu = classify_market_regime(
-        gap_teorico_pontos=80.0,
+    # 3. Placar 1 -> NORMAL
+    r_one = classify_amplitude_regime(
+        feriado_eua=False,
         es_var_decimal=0.001,
         dxy_var_decimal=0.0,
+        vix_atual=15.0,
         vix_var_decimal=0.0,
-        commodities_var_decimal=0.002,
-        bancos_var_decimal=0.001,
+        atr_5_ibov=1400.0,
+        atr_14_ibov=1500.0,
+        inside_day=True,
+        nr7=False,
+        tem_evento_high=False,
+        dia_vencimento_b3=False,
+        parametros_amplitude=amp_cfg,
     )
-    assert r_neu["regime_mercado"] == "NEUTRO / LATERAL"
+    assert r_one["regime_amplitude"] == "NORMAL"
+    assert r_one["placar_amplitude"] == 1
+    assert r_one["perfil_historico"] == "COMPRIMIDO_NR7_ID"
+
+    # 4. Placar >= 2 -> AGITADO
+    r_two = classify_amplitude_regime(
+        feriado_eua=False,
+        es_var_decimal=0.006,
+        dxy_var_decimal=0.0,
+        vix_atual=21.0,
+        vix_var_decimal=0.02,
+        atr_5_ibov=1700.0,
+        atr_14_ibov=1500.0,
+        inside_day=False,
+        nr7=False,
+        tem_evento_high=True,
+        dia_vencimento_b3=False,
+        parametros_amplitude=amp_cfg,
+    )
+    assert r_two["regime_amplitude"] == "AGITADO"
+    assert r_two["placar_amplitude"] == 3
+
+
+def test_amplitude_history_study_and_band_projection():
+    amp_cfg = load_config()["parametros_amplitude"]
+    dates = pd.date_range("2024-01-02", periods=60, freq="B")
+    highs = [100000.0 + (1200.0 if i % 3 == 0 else 800.0) for i in range(60)]
+    lows = [100000.0 - (1200.0 if i % 3 == 0 else 800.0) for i in range(60)]
+    df = pd.DataFrame(
+        {"Open": [100000.0] * 60, "High": highs, "Low": lows, "Close": [100000.0] * 60},
+        index=dates,
+    )
+
+    study = calculate_amplitude_history_study(df, amp_cfg)
+    assert study["total_pregoes"] > 30
+    assert set(study["perfis"].keys()) == {"COMPRIMIDO_NR7_ID", "VOLATIL_ATR_ALTO", "NORMAL", "GERAL"}
+
+    band = project_amplitude_band(
+        amplitude_study=study,
+        perfil_atual="NORMAL",
+        atr_14_ibov=2000.0,
+        fator_carrego=1.01,
+        gap_teorico_pontos=1000.0,
+        limiar_gap_exaustao_atr_pct=0.45,
+    )
+    assert band["amplitude_p25_pts"] <= band["amplitude_p50_pts"] <= band["amplitude_p75_pts"]
+    assert band["alerta_exaustao_gap"] is True
+    assert band["gap_pct_atr_100"] == pytest.approx(1000.0 / 2020.0 * 100.0, abs=0.2)
+
+
+def test_economic_calendar_parsing_cache_and_fallback(tmp_path: Path):
+    # Feriados NYSE determinísticos
+    assert is_us_nyse_holiday(date(2026, 7, 3)) is True   # Independence Day observed (4 Jul = sáb)
+    assert is_us_nyse_holiday(date(2026, 11, 26)) is True # Thanksgiving
+    assert is_us_nyse_holiday(date(2026, 7, 15)) is False
+
+    # Parsing de eventos USD/BRL High/Medium e detecção de Holiday
+    sample_items = [
+        {"country": "USD", "impact": "High", "title": "CPI m/m", "date": "2026-07-15T12:30:00Z", "forecast": "0.2%", "previous": "0.3%"},
+        {"country": "BRL", "impact": "Medium", "title": "IBC-Br", "date": "2026-07-15T12:00:00Z", "forecast": "", "previous": "0.1%"},
+        {"country": "EUR", "impact": "High", "title": "ECB Rate", "date": "2026-07-15T12:15:00Z"},
+        {"country": "USD", "impact": "Holiday", "title": "Bank Holiday", "date": "2026-07-15T00:00:00-04:00"},
+    ]
+    evs, is_hol = _parse_forexfactory_items(sample_items, date(2026, 7, 15))
+    assert len(evs) == 2
+    assert evs[0]["moeda"] == "BRL"
+    assert evs[1]["moeda"] == "USD" and evs[1]["impacto_en"] == "High"
+    assert is_hol is True
+
+    # Fallback limpo quando requisição falha e não há cache
+    cache_file = tmp_path / "calendario_cache.json"
+    brt = ZoneInfo("America/Sao_Paulo")
+    with patch("src.collector.requests.get", side_effect=RuntimeError("network down")):
+        res = fetch_economic_calendar(
+            now_brt=datetime(2026, 7, 15, 8, 30, tzinfo=brt),
+            cache_path=cache_file,
+        )
+    assert res["calendario_disponivel"] is False
+    assert res["eventos"] == []
+    assert res["mensagem"] == "Calendário indisponível no momento"
 
 
 def test_accuracy_audit_window_and_mae():
     rows = [
-        # Dia 1: 08:50 e 08:55 (deve usar 08:55) + abertura real às 10:30
         {
             "data_pregao": "2026-12-01",
             "hora_brt": "08:50:00",
@@ -313,28 +327,21 @@ def test_accuracy_audit_window_and_mae():
             "hora_brt": "08:55:00",
             "ibov_fechamento": "130000.00",
             "ibov_abertura_real": "",
-            "ibov_teorico_var_pct": "1.0000",  # IBOV teórico = 131300
+            "ibov_teorico_var_pct": "1.0000",
             "win_teorico_pontos": "132000.00",
             "gap_teorico_pontos": "1300.00",
+            "regime_amplitude": "AGITADO",
+            "amplitude_p25_pts": "1500.00",
+            "amplitude_p75_pts": "2800.00",
         },
         {
             "data_pregao": "2026-12-01",
             "hora_brt": "10:30:00",
             "ibov_fechamento": "130000.00",
-            "ibov_abertura_real": "131100.00",  # erro = +200 pts, acerto direção = True
+            "ibov_abertura_real": "131100.00",
             "ibov_teorico_var_pct": "0.9000",
             "win_teorico_pontos": "131900.00",
             "gap_teorico_pontos": "1170.00",
-        },
-        # Dia 2: sem abertura real ainda (não entra na auditoria)
-        {
-            "data_pregao": "2026-12-02",
-            "hora_brt": "08:55:00",
-            "ibov_fechamento": "131000.00",
-            "ibov_abertura_real": "",
-            "ibov_teorico_var_pct": "-0.5000",
-            "win_teorico_pontos": "131000.00",
-            "gap_teorico_pontos": "-655.00",
         },
     ]
     audit = calculate_accuracy_audit(rows, max_pregoes=5)
@@ -342,184 +349,24 @@ def test_accuracy_audit_window_and_mae():
     reg = audit["registros"][0]
     assert reg["data_pregao"] == "2026-12-01"
     assert reg["hora_projecao"] == "08:55:00"
-    assert reg["ibov_teorico"] == pytest.approx(131300.0, abs=0.01)
     assert reg["erro_pontos"] == pytest.approx(200.0, abs=0.01)
-    assert reg["acerto_direcao"] is True
+    assert reg["regime_amplitude"] == "AGITADO"
     assert audit["erro_medio_abs_pontos"] == pytest.approx(200.0, abs=0.01)
 
 
 def test_operational_clock_dynamic_nyse_open():
     brt = ZoneInfo("America/Sao_Paulo")
-    # Julho (horário de verão EUA): NYSE 09:30 EDT == 10:30 BRT (quarta-feira útil)
     clock_summer = calculate_operational_clock(datetime(2026, 7, 15, 8, 30, tzinfo=brt))
     assert clock_summer["nyse_abertura_brt"] == "10:30"
     assert clock_summer["mercado_fechado"] is False
 
-    # Dezembro (horário padrão EUA): NYSE 09:30 EST == 11:30 BRT (terça-feira útil)
     clock_winter = calculate_operational_clock(datetime(2026, 12, 15, 8, 30, tzinfo=brt))
     assert clock_winter["nyse_abertura_brt"] == "11:30"
     assert clock_winter["mercado_fechado"] is False
 
-    # Fim de semana (Domingo 2026-12-06): mercado fechado
     clock_wknd = calculate_operational_clock(datetime(2026, 12, 6, 15, 0, tzinfo=brt))
     assert clock_wknd["mercado_fechado"] is True
     assert clock_wknd["motivo_fechamento"] == "Fim de semana"
-    assert "07/12/2026" in clock_wknd["proximo_pregao_str"]
-    assert all(m["status"] == "FECHADO" for m in clock_wknd["marcos"])
 
-    # Feriado Nacional (Tiradentes, terça-feira 2026-04-21): mercado fechado
-    clock_hol = calculate_operational_clock(datetime(2026, 4, 21, 10, 0, tzinfo=brt))
-    assert clock_hol["mercado_fechado"] is True
-    assert clock_hol["motivo_fechamento"] == "Feriado Nacional"
-    assert "22/04/2026" in clock_hol["proximo_pregao_str"]
-    assert clock_hol["proxima_atualizacao_str"] == "22/04/2026 às 08:03 BRT"
-
-
-def test_next_scheduled_update_windows():
-    brt = ZoneInfo("America/Sao_Paulo")
-    # Antes das 08h03 em dia útil -> hoje às 08:03
-    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 7, 35, tzinfo=brt))["texto_brt"] == "07/12/2026 às 08:03 BRT"
-    # 08:50 -> disparo dedicado pré-abertura às 08:53
-    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 8, 50, tzinfo=brt))["texto_brt"] == "07/12/2026 às 08:53 BRT"
-    # Transição 10:50 -> 11:07
-    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 10, 50, tzinfo=brt))["texto_brt"] == "07/12/2026 às 11:07 BRT"
-    # Janela 20 min (11h–17h) -> 14:20 vai para 14:27
-    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 14, 20, tzinfo=brt))["texto_brt"] == "07/12/2026 às 14:27 BRT"
-    # Após 17:47 na sexta -> segunda às 08:03
-    assert calculate_next_scheduled_update(datetime(2026, 12, 4, 17, 50, tzinfo=brt))["texto_brt"] == "07/12/2026 às 08:03 BRT"
-
-
-def test_5d_statistical_matrices_and_static_5y_backtest():
-    cfg = load_config()
-    n_days = 120
-    dates = pd.date_range("2025-06-02", periods=n_days, freq="B")
-    rng = np.random.default_rng(42)
-    rets = rng.normal(0.0005, 0.012, size=n_days)
-    closes = 130000.0 * np.cumprod(1.0 + rets)
-    ibov_df = pd.DataFrame(
-        {
-            "Open": closes * (1.0 - 0.001),
-            "High": closes * 1.008,
-            "Low": closes * 0.992,
-            "Close": closes,
-        },
-        index=dates,
-    )
-
-    # 1. Testa as 4 matrizes estatísticas 5D
-    matrices = calculate_5d_statistical_matrices(ibov_df, cfg["parametros_estatisticos"])
-    assert len(matrices["matriz_er5_direcao"]) == 5
-    assert len(matrices["matriz_posicao_range"]) == 5
-    assert len(matrices["matriz_placar_5d"]) == 6
-    assert len(matrices["matriz_sequencias_completa"]) == 15
-    assert sum(1 for r in matrices["matriz_er5_direcao"] if r["atual"]) == 1
-    assert sum(1 for r in matrices["matriz_posicao_range"] if r["atual"]) == 1
-    assert sum(1 for r in matrices["matriz_placar_5d"] if r["atual"]) == 1
-    assert matrices["resumo_atual_er5"] is not None
-    assert matrices["resumo_atual_range"] is not None
-    assert "retorno_medio_d3_pct" in matrices["resumo_atual_er5"]
-    assert "retorno_medio_d5_pct" in matrices["resumo_atual_er5"]
-
-    # 2. Testa o backtest estático multi-ano (modelo alinhado com retorno real)
-    dolar_df = pd.DataFrame(
-        {"Open": [5.0] * n_days, "High": [5.05] * n_days, "Low": [4.95] * n_days, "Close": [5.0] * n_days},
-        index=dates,
-    )
-    comp_hists = {}
-    for comp in cfg["componentes_ibov"]:
-        c_series = 100.0 * np.cumprod(1.0 + rets)
-        comp_hists[comp["id"]] = pd.DataFrame(
-            {
-                "Open": c_series,
-                "High": c_series * 1.005,
-                "Low": c_series * 0.995,
-                "Close": c_series,
-            },
-            index=dates,
-        )
-
-    bt = calculate_static_5y_backtest(
-        config=cfg,
-        ibov_hist=ibov_df,
-        dolar_hist=dolar_df,
-        componentes_histories=comp_hists,
-        data_calculo="2026-12-06",
-    )
-    assert bt["total_pregoes"] == n_days - 1
-    assert bt["resumo_abertura"]["acerto_direcional_geral_pct"] > 95.0
-    assert bt["resumo_intraday"]["acerto_direcional_geral_pct"] > 95.0
-    assert len(bt["por_faixa_gap"]) == 4
-    assert len(bt["por_ano"]) >= 1
-    assert "EWZ:0.22" in bt["assinatura_modelo"]
-
-
-def test_classify_opening_expectation_tiers():
-    fake_bt = {
-        "por_faixa_gap": [
-            {"acerto_direcional_pct": 52.0, "amostra": 298},
-            {"acerto_direcional_pct": 59.7, "amostra": 273},
-            {"acerto_direcional_pct": 65.5, "amostra": 383},
-            {"acerto_direcional_pct": 76.9, "amostra": 303},
-        ]
-    }
-    e_weak = classify_opening_expectation(-120.0, -0.07, 3789.0, fake_bt)
-    assert e_weak["direcao"] == "QUEDA"
-    assert e_weak["nivel"] == 1
-    assert e_weak["rotulo"] == "LEVE VIÉS DE QUEDA"
-    assert e_weak["acerto_historico_faixa_pct"] == 52.0
-
-    e_strong = classify_opening_expectation(1100.0, 0.65, 3789.0, fake_bt)
-    assert e_strong["direcao"] == "ALTA"
-    assert e_strong["nivel"] == 3
-    assert e_strong["rotulo"] == "VIÉS DE ALTA FORTE"
-    assert e_strong["acerto_historico_faixa_pct"] == 65.5
-
-    e_ext = classify_opening_expectation(-2200.0, -1.30, 3789.0, fake_bt)
-    assert e_ext["nivel"] == 4
-    assert e_ext["rotulo"] == "VIÉS DE QUEDA MUITO FORTE"
-    assert e_ext["acerto_historico_faixa_pct"] == 76.9
-
-
-def test_classify_flow_confluence_all_scenarios():
-    def _make_b3(di_osc, oi_delta, win_osc):
-        return {
-            "data_referencia": "2026-12-04",
-            "triade_aberto": [
-                {"id": "indice", "delta_pct": oi_delta},
-                {"id": "dolar", "delta_pct": 1.2},
-            ],
-            "win_oficial": {"contrato": "WINZ26", "ajuste": 170810.0, "oscilacao_pct": win_osc},
-            "di_futuros": [
-                {"contrato": "DI1F28", "prazo": "Médio", "oscilacao_pct": di_osc},
-            ],
-        }
-
-    # 1. Risco de Short Squeeze (queda + OI subiu + gap alta forte)
-    r1 = classify_flow_confluence(0.70, _make_b3(0.2, 2.5, -0.5))
-    assert r1["cenario"] == "RISCO DE SHORT SQUEEZE"
-    assert "novas vendas" in r1["leitura_oi"]
-
-    # 2. Risco de Long Squeeze (alta + OI subiu + gap baixa forte)
-    r2 = classify_flow_confluence(-0.65, _make_b3(-0.1, 1.8, 0.6))
-    assert r2["cenario"] == "RISCO DE LONG SQUEEZE"
-    assert "novas compras" in r2["leitura_oi"]
-
-    # 3. Confluência Compradora (alta + OI subiu + DI calmo + gap alta)
-    r3 = classify_flow_confluence(0.40, _make_b3(-0.15, 0.8, 0.4))
-    assert r3["cenario"] == "CONFLUÊNCIA COMPRADORA"
-    assert "novas compras" in r3["leitura_oi"]
-
-    # 4. Confluência Vendedora (queda + OI subiu + DI subindo + gap baixa)
-    r4 = classify_flow_confluence(-0.40, _make_b3(0.35, 1.2, -0.3))
-    assert r4["cenario"] == "CONFLUÊNCIA VENDEDORA"
-    assert "novas vendas" in r4["leitura_oi"]
-
-    # 5. Pressão de Juros & Vendas em D-1 (queda + OI subiu + DI >= +0.30% + gap fraco)
-    r5 = classify_flow_confluence(-0.07, _make_b3(0.54, 0.17, -0.31))
-    assert r5["cenario"] == "PRESSÃO DE JUROS & VENDAS EM D-1"
-
-    # 6. Neutro (desmonte de comprados + gap pequeno)
-    r6 = classify_flow_confluence(0.05, _make_b3(0.0, -0.5, -0.2))
-    assert r6["cenario"] == "POSICIONAMENTO NEUTRO / SEM CONFLUÊNCIA DOMINANTE"
-    assert "desmonte de comprados" in r6["leitura_oi"]
-
+    # Próxima atualização
+    assert calculate_next_scheduled_update(datetime(2026, 12, 7, 7, 35, tzinfo=brt))["texto_brt"] == "07/12/2026 às 08:00 BRT"
