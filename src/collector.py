@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import time
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import pandas as pd
 import requests
 import yfinance as yf
-from bs4 import BeautifulSoup
 
 logger = logging.getLogger(__name__)
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_CALENDAR_CACHE_PATH = PROJECT_ROOT / "data" / "calendario_cache.json"
 
 BCB_SELIC_URL = (
     "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json"
@@ -21,7 +25,6 @@ BCB_SELIC_URL = (
 SELIC_FALLBACK_PCT = 14.75
 
 FOREX_FACTORY_JSON_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
-INVESTING_CALENDAR_URL = "https://br.investing.com/economic-calendar/"
 B3_BDI_BASE_URL = "https://arquivos.b3.com.br/bdi/table"
 
 DEFAULT_HEADERS = {
@@ -327,22 +330,128 @@ def fetch_selic_anual() -> tuple[float, str]:
     return SELIC_FALLBACK_PCT, f"Fallback ({SELIC_FALLBACK_PCT:.2f}%)"
 
 
-def _fetch_calendar_forexfactory(today_brt: date) -> list[dict[str, str]]:
-    """Tenta coletar eventos de alto impacto (USD/BRL) no feed público ForexFactory."""
-    resp = requests.get(FOREX_FACTORY_JSON_URL, headers=DEFAULT_HEADERS, timeout=6)
-    resp.raise_for_status()
-    items = resp.json()
-    if not isinstance(items, list):
-        raise ValueError("Formato inesperado no feed de calendário.")
+def _easter_sunday_us(year: int) -> date:
+    """Calcula a data da Páscoa (algoritmo gregoriano) para Sexta-Feira Santa da NYSE."""
+    a = year % 19
+    b = year // 100
+    c = year % 100
+    d = b // 4
+    e = b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = c // 4
+    k = c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = ((h + l - 7 * m + 114) % 31) + 1
+    return date(year, month, day)
 
+
+def _observed_nyse_holiday(d: date) -> date:
+    """Regra NYSE: se cair no sábado observa na sexta; se cair no domingo observa na segunda."""
+    if d.weekday() == 5:
+        return d - timedelta(days=1)
+    if d.weekday() == 6:
+        return d + timedelta(days=1)
+    return d
+
+
+def _nth_weekday_of_month(year: int, month: int, weekday: int, n: int) -> date:
+    """Retorna o n-ésimo dia da semana (0=seg..6=dom) de um mês."""
+    first = date(year, month, 1)
+    offset = (weekday - first.weekday()) % 7
+    return first + timedelta(days=offset + (n - 1) * 7)
+
+
+def _last_weekday_of_month(year: int, month: int, weekday: int) -> date:
+    """Retorna o último dia da semana (0=seg..6=dom) de um mês."""
+    next_month = date(year + (1 if month == 12 else 0), (month % 12) + 1, 1)
+    last_day = next_month - timedelta(days=1)
+    offset = (last_day.weekday() - weekday) % 7
+    return last_day - timedelta(days=offset)
+
+
+def us_nyse_holidays(year: int) -> set[date]:
+    """Retorna o conjunto determinístico de feriados oficiais da NYSE (fallback seguro)."""
+    easter = _easter_sunday_us(year)
+    holidays = {
+        _observed_nyse_holiday(date(year, 1, 1)),            # New Year's Day
+        _nth_weekday_of_month(year, 1, 0, 3),               # MLK Jr. Day (3ª seg Jan)
+        _nth_weekday_of_month(year, 2, 0, 3),               # Washington's Birthday (3ª seg Fev)
+        easter - timedelta(days=2),                         # Good Friday
+        _last_weekday_of_month(year, 5, 0),                 # Memorial Day (última seg Mai)
+        _observed_nyse_holiday(date(year, 6, 19)),          # Juneteenth
+        _observed_nyse_holiday(date(year, 7, 4)),           # Independence Day
+        _nth_weekday_of_month(year, 9, 0, 1),               # Labor Day (1ª seg Set)
+        _nth_weekday_of_month(year, 11, 3, 4),              # Thanksgiving (4ª qui Nov)
+        _observed_nyse_holiday(date(year, 12, 25)),         # Christmas Day
+    }
+    return holidays
+
+
+def is_us_nyse_holiday(d: date) -> bool:
+    """Retorna True se a data for feriado oficial da NYSE."""
+    return d in us_nyse_holidays(d.year)
+
+
+def _load_calendar_cache(
+    today_brt: date,
+    cache_path: Path | str | None = None,
+) -> list[dict[str, Any]] | None:
+    """Lê o cache diário data/calendario_cache.json se corresponder à data BRT atual."""
+    target = Path(cache_path) if cache_path is not None else DEFAULT_CALENDAR_CACHE_PATH
+    if not target.is_file():
+        return None
+    try:
+        with target.open("r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        if (
+            isinstance(data, dict)
+            and data.get("data_brt") == today_brt.isoformat()
+            and isinstance(data.get("items"), list)
+        ):
+            return data["items"]
+    except (OSError, json.JSONDecodeError):
+        return None
+    return None
+
+
+def _save_calendar_cache(
+    today_brt: date,
+    items: list[dict[str, Any]],
+    cache_path: Path | str | None = None,
+) -> None:
+    """Salva o JSON bruto do ForexFactory vinculado à data BRT atual."""
+    target = Path(cache_path) if cache_path is not None else DEFAULT_CALENDAR_CACHE_PATH
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "data_brt": today_brt.isoformat(),
+            "items": items,
+        }
+        with target.open("w", encoding="utf-8") as fh:
+            json.dump(payload, fh, ensure_ascii=False, indent=2)
+            fh.write("\n")
+    except OSError as exc:
+        logger.warning("Não foi possível salvar cache do calendário em %s: %s", target, exc)
+
+
+def _parse_forexfactory_items(
+    items: list[dict[str, Any]],
+    today_brt: date,
+) -> tuple[list[dict[str, str]], bool]:
+    """Filtra eventos USD/BRL (High/Medium) do dia BRT e detecta feriado EUA."""
     brt_tz = get_brt_tz()
     eventos: list[dict[str, str]] = []
+    feriado_feed = False
+
     for item in items:
         if not isinstance(item, dict):
             continue
         country = str(item.get("country") or "").upper()
-        impact = str(item.get("impact") or "").strip().lower()
-        if country not in {"USD", "BRL"} or impact != "high":
+        if country not in {"USD", "BRL"}:
             continue
 
         raw_date = str(item.get("date") or "").strip()
@@ -357,87 +466,95 @@ def _fetch_calendar_forexfactory(today_brt: date) -> list[dict[str, str]]:
         if dt_brt.date() != today_brt:
             continue
 
+        impact_raw = str(item.get("impact") or "").strip()
+        impact_low = impact_raw.lower()
+        title = str(item.get("title") or "").strip()
+        title_low = title.lower()
+
+        if country == "USD" and (
+            impact_low == "holiday"
+            or "bank holiday" in title_low
+            or ("all day" in title_low and "holiday" in title_low)
+        ):
+            feriado_feed = True
+            continue
+
+        if impact_low not in {"high", "medium"}:
+            continue
+
+        is_high = impact_low == "high"
         eventos.append(
             {
                 "hora_brt": dt_brt.strftime("%H:%M"),
                 "pais": "EUA" if country == "USD" else "Brasil",
-                "evento": str(item.get("title") or "").strip(),
-                "impacto": "Alto",
+                "moeda": country,
+                "evento": title,
+                "impacto": "Alto" if is_high else "Médio",
+                "impacto_en": "High" if is_high else "Medium",
                 "previsao": str(item.get("forecast") or "-").strip() or "-",
                 "anterior": str(item.get("previous") or "-").strip() or "-",
             }
         )
 
-    eventos.sort(key=lambda e: e["hora_brt"])
-    return eventos
+    eventos.sort(key=lambda e: (e["hora_brt"], 0 if e["impacto_en"] == "High" else 1))
+    feriado_eua = feriado_feed or is_us_nyse_holiday(today_brt)
+    return eventos, feriado_eua
 
 
-def _fetch_calendar_investing_fallback() -> list[dict[str, str]]:
-    """Fallback leve via BeautifulSoup caso o feed JSON principal esteja indisponível."""
-    resp = requests.get(INVESTING_CALENDAR_URL, headers=DEFAULT_HEADERS, timeout=6)
-    resp.raise_for_status()
-    soup = BeautifulSoup(resp.text, "html.parser")
-    rows = soup.select("tr.js-event-item")
-    if not rows:
-        raise ValueError("Nenhuma linha de evento encontrada no HTML.")
-
-    eventos: list[dict[str, str]] = []
-    for row in rows:
-        bulls = row.select("i.grayFullBullishIcon")
-        if len(bulls) < 3:
-            continue
-        flag = row.select_one("td.flagCur span")
-        country_title = (flag.get("title", "") if flag else "").lower()
-        if "brasil" not in country_title and "estados unidos" not in country_title:
-            continue
-        hora = (row.select_one("td.time") or soup.new_tag("td")).get_text(strip=True)
-        nome = (row.select_one("td.event") or soup.new_tag("td")).get_text(strip=True)
-        prev = (row.select_one("td.fore") or soup.new_tag("td")).get_text(strip=True)
-        ant = (row.select_one("td.prev") or soup.new_tag("td")).get_text(strip=True)
-        eventos.append(
-            {
-                "hora_brt": hora or "--:--",
-                "pais": "Brasil" if "brasil" in country_title else "EUA",
-                "evento": nome,
-                "impacto": "Alto",
-                "previsao": prev or "-",
-                "anterior": ant or "-",
-            }
-        )
-    return eventos
-
-
-def fetch_economic_calendar(now_brt: datetime | None = None) -> dict[str, Any]:
-    """Coleta calendário econômico do dia isolado em try/except (nunca aborta pipeline)."""
+def fetch_economic_calendar(
+    now_brt: datetime | None = None,
+    cache_path: Path | str | None = None,
+) -> dict[str, Any]:
+    """Coleta calendário econômico via JSON ForexFactory com cache diário e fallback seguro."""
     now_ref = now_brt or datetime.now(get_brt_tz())
     today_brt = now_ref.date()
 
-    try:
-        eventos = _fetch_calendar_forexfactory(today_brt)
-        msg = (
-            f"{len(eventos)} evento(s) de alto impacto hoje (EUA/Brasil)."
-            if eventos
-            else "Nenhum evento de alto impacto agendado para hoje (EUA/Brasil)."
-        )
-        return {"status": "ok", "mensagem": msg, "eventos": eventos}
-    except Exception as exc_ff:  # noqa: BLE001
-        logger.warning("Calendário ForexFactory indisponível: %s", exc_ff)
+    items = _load_calendar_cache(today_brt, cache_path=cache_path)
+    fonte = "cache"
 
-    try:
-        eventos = _fetch_calendar_investing_fallback()
-        msg = (
-            f"{len(eventos)} evento(s) de alto impacto hoje (EUA/Brasil)."
-            if eventos
-            else "Nenhum evento de alto impacto agendado para hoje (EUA/Brasil)."
-        )
-        return {"status": "ok", "mensagem": msg, "eventos": eventos}
-    except Exception as exc_inv:  # noqa: BLE001
-        logger.warning("Calendário Investing indisponível: %s", exc_inv)
+    if items is None:
+        fonte = "feed"
+        try:
+            resp = requests.get(FOREX_FACTORY_JSON_URL, headers=DEFAULT_HEADERS, timeout=8)
+            resp.raise_for_status()
+            payload = resp.json()
+            if not isinstance(payload, list):
+                raise ValueError("Formato inesperado no feed de calendário.")
+            items = payload
+            _save_calendar_cache(today_brt, items, cache_path=cache_path)
+        except Exception as exc_ff:  # noqa: BLE001
+            logger.warning("Calendário ForexFactory indisponível: %s", exc_ff)
+            return {
+                "status": "indisponivel",
+                "calendario_disponivel": False,
+                "feriado_eua": is_us_nyse_holiday(today_brt),
+                "tem_evento_high": False,
+                "qtd_high": 0,
+                "fonte": "fallback",
+                "mensagem": "Calendário indisponível no momento",
+                "eventos": [],
+            }
+
+    eventos, feriado_eua = _parse_forexfactory_items(items, today_brt)
+    qtd_high = sum(1 for e in eventos if e["impacto_en"] == "High")
+    qtd_med = sum(1 for e in eventos if e["impacto_en"] == "Medium")
+
+    if feriado_eua:
+        msg = "Feriado nos EUA (NYSE fechada) — liquidez externa reduzida."
+    elif eventos:
+        msg = f"{qtd_high} evento(s) Alto impacto e {qtd_med} Médio impacto hoje (EUA/Brasil)."
+    else:
+        msg = "Nenhum evento de alto/médio impacto agendado para hoje (EUA/Brasil)."
 
     return {
-        "status": "indisponivel",
-        "mensagem": "Calendário indisponível no momento",
-        "eventos": [],
+        "status": "ok",
+        "calendario_disponivel": True,
+        "feriado_eua": feriado_eua,
+        "tem_evento_high": qtd_high > 0,
+        "qtd_high": qtd_high,
+        "fonte": fonte,
+        "mensagem": msg,
+        "eventos": eventos,
     }
 
 
@@ -717,13 +834,12 @@ def fetch_backtest_histories(
 def collect_market_data(
     config: dict[str, Any],
     cached_stats_ref_date: str | None = None,
-    need_backtest: bool = False,
     now_brt: datetime | None = None,
 ) -> dict[str, Any]:
     """Coleta todos os insumos de mercado necessários para o cálculo."""
     now_ref = now_brt or datetime.now(get_brt_tz())
     ref_cfg = config["referencia_b3"]
-    stat_cfg = config["parametros_estatisticos"]
+    amp_cfg = config["parametros_amplitude"]
 
     ticker_ibov = ref_cfg["ticker_ibov"]
     ticker_dolar = ref_cfg["ticker_dolar"]
@@ -758,7 +874,7 @@ def collect_market_data(
     if cached_stats_ref_date != ultimo_fechamento_data:
         long_raw = fetch_ibov_long_history(
             ticker_ibov=ticker_ibov,
-            anos=int(stat_cfg["anos_historico_ibov"]),
+            anos=int(amp_cfg["anos_historico_ibov"]),
             now_brt=now_ref,
         )
         ibov_long_closed = extract_closed_sessions(long_raw, now_brt=now_ref)
@@ -799,14 +915,8 @@ def collect_market_data(
     # 4. Selic anual via BCB (com fallback 14.75%)
     selic_pct, selic_fonte = fetch_selic_anual()
 
-    # 5. Calendário econômico isolado
+    # 5. Calendário econômico isolado (JSON ForexFactory + cache diário)
     calendario = fetch_economic_calendar(now_brt=now_ref)
-
-    # 6. Backtest estático de 5 anos (somente sob demanda ou na primeira geração)
-    backtest_histories: dict[str, Any] | None = None
-    if need_backtest:
-        logger.info("Coletando históricos de 5 anos para backtest estático do modelo...")
-        backtest_histories = fetch_backtest_histories(config=config, anos=5, now_brt=now_ref)
 
     return {
         "timestamp_brt": now_ref,
@@ -822,5 +932,4 @@ def collect_market_data(
         "selic_anual_pct": selic_pct,
         "selic_fonte": selic_fonte,
         "calendario": calendario,
-        "backtest_histories": backtest_histories,
     }
