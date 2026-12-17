@@ -1,14 +1,14 @@
 {
-  "data_referencia": "2026-12-15",
-  "periodo_inicio": "2016-11-03",
-  "periodo_fim": "2026-12-15",
+  "data_referencia": "2026-12-16",
+  "periodo_inicio": "2016-11-04",
+  "periodo_fim": "2026-12-16",
   "total_pregoes": 2498,
   "perfis": {
     "COMPRIMIDO_NR7_ID": {
-      "amostra": 582,
-      "p25_ratio": 0.7059,
-      "p50_ratio": 0.9184,
-      "p75_ratio": 1.1832
+      "amostra": 581,
+      "p25_ratio": 0.7072,
+      "p50_ratio": 0.9192,
+      "p75_ratio": 1.1834
     },
     "VOLATIL_ATR_ALTO": {
       "amostra": 499,
@@ -17,10 +17,10 @@
       "p75_ratio": 1.2961
     },
     "NORMAL": {
-      "amostra": 1417,
-      "p25_ratio": 0.7008,
-      "p50_ratio": 0.8966,
-      "p75_ratio": 1.1568
+      "amostra": 1418,
+      "p25_ratio": 0.7,
+      "p50_ratio": 0.8964,
+      "p75_ratio": 1.1567
     },
     "GERAL": {
       "amostra": 2498,
