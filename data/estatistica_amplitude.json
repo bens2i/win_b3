@@ -1,7 +1,7 @@
 {
-  "data_referencia": "2026-12-17",
-  "periodo_inicio": "2016-11-07",
-  "periodo_fim": "2026-12-17",
+  "data_referencia": "2026-12-18",
+  "periodo_inicio": "2016-11-08",
+  "periodo_fim": "2026-12-18",
   "total_pregoes": 2498,
   "perfis": {
     "COMPRIMIDO_NR7_ID": {
@@ -18,14 +18,14 @@
     },
     "NORMAL": {
       "amostra": 1419,
-      "p25_ratio": 0.7003,
-      "p50_ratio": 0.8963,
+      "p25_ratio": 0.6996,
+      "p50_ratio": 0.8961,
       "p75_ratio": 1.1566
     },
     "GERAL": {
       "amostra": 2498,
-      "p25_ratio": 0.7185,
-      "p50_ratio": 0.9225,
+      "p25_ratio": 0.718,
+      "p50_ratio": 0.922,
       "p75_ratio": 1.1957
     }
   }
