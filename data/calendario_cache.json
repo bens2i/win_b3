@@ -1,5 +1,5 @@
 {
-  "data_brt": "2026-12-23",
+  "data_brt": "2026-12-24",
   "items": [
     {
       "title": "Private Sector Credit m/m",
@@ -242,6 +242,14 @@
       "previous": "0.3%"
     },
     {
+      "title": "Unemployment Claims",
+      "country": "USD",
+      "date": "2026-12-23T08:30:00-05:00",
+      "impact": "Low",
+      "forecast": "190K",
+      "previous": "181K"
+    },
+    {
       "title": "New Home Sales",
       "country": "USD",
       "date": "2026-12-23T10:00:00-05:00",
@@ -284,18 +292,10 @@
     {
       "title": "BOJ Gov Ueda Speaks",
       "country": "JPY",
-      "date": "2026-12-23T20:05:00-05:00",
+      "date": "2026-12-23T22:44:00-05:00",
       "impact": "High",
       "forecast": "",
       "previous": ""
-    },
-    {
-      "title": "Foreign Direct Investment ytd/y",
-      "country": "CNY",
-      "date": "2026-12-24T02:02:00-05:00",
-      "impact": "Low",
-      "forecast": "",
-      "previous": "-2.4%"
     },
     {
       "title": "German Bank Holiday",
@@ -304,14 +304,6 @@
       "impact": "Holiday",
       "forecast": "",
       "previous": ""
-    },
-    {
-      "title": "Unemployment Claims",
-      "country": "USD",
-      "date": "2026-12-24T08:30:00-05:00",
-      "impact": "Low",
-      "forecast": "190K",
-      "previous": "181K"
     },
     {
       "title": "Bank Holiday",
@@ -368,6 +360,14 @@
       "impact": "Holiday",
       "forecast": "",
       "previous": ""
+    },
+    {
+      "title": "Foreign Direct Investment ytd/y",
+      "country": "CNY",
+      "date": "2026-12-25T02:02:00-05:00",
+      "impact": "Low",
+      "forecast": "",
+      "previous": "-2.4%"
     },
     {
       "title": "German Bank Holiday",
